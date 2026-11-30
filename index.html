@@ -75,6 +75,16 @@
   .load{padding:48px 0;text-align:center;color:var(--mute)}
   :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
+  /* Digital time stamp on the left of each story, and the wide view */
+  .time{flex:none;width:66px;text-align:center;padding-top:1px}
+  .time b{display:block;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;font-size:16px;font-weight:700;letter-spacing:.05em;line-height:1;color:var(--gold);background:#16181D;border:1px solid #2A2E36;border-radius:6px;padding:6px 0}
+  .time span{display:block;font-size:11px;color:var(--mute);margin-top:5px;line-height:1.25}
+  @media (max-width:520px){.time{width:auto;display:flex;align-items:center;gap:8px;text-align:left}.time b{padding:4px 8px;font-size:14px}.time span{margin:0;font-size:12px}}
+  .widebtn{display:none;margin:0 0 10px 8px;vertical-align:top;font-size:13px;font-weight:700;color:var(--mute);border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px}
+  .widebtn[aria-pressed=true]{background:var(--ink);color:#fff}
+  @media (min-width:900px){.widebtn{display:inline-block}}
+  html.wide{--col:1240px}
+
   /* Dark theme, used by embeds: ?theme=dark or ?theme=auto */
   html[data-theme=dark]{--paper:#16181D;--card:#20242B;--ink:#F2F2EE;--mute:#A4AAB1;--faint:#7C838B;--line:#323741;--line2:#2A2E36}
   html[data-theme=dark] .seg button[aria-pressed=true]{color:#16181D}
@@ -91,6 +101,7 @@
   html.embed main{padding:0 14px 8px;max-width:none}
   html.embed .tools{padding:12px 0 2px}
   html.embed.nocontrols .tools{display:none}
+  html.embed .widebtn{display:none !important}
   html.embed .story{padding:14px 0}
   html.embed .story h3{font-size:19px}
   html.embed .story:last-child{border-bottom:0}
@@ -110,6 +121,7 @@
     <input type="search" id="q" placeholder="Search the wire…" aria-label="Search the wire">
     <div class="seg" id="region" role="group" aria-label="Region"><button data-r="all" aria-pressed="true">All</button><button data-r="uk" aria-pressed="false">UK</button><button data-r="us" aria-pressed="false">US</button></div>
     <span class="count" id="count"></span>
+    <button class="widebtn" id="wideBtn" type="button" aria-pressed="false" title="Use more of the screen width" style="margin:0">Wide</button>
   </div>
   <div id="list"><div class="load">Loading the wire…</div></div>
   <div class="foot" id="foot">Headlines link to the original publishers. Newest first, updated every few minutes. <a href="embed.html">Embed this on your site</a></div>
@@ -119,7 +131,7 @@
 // Groups near-duplicate stories. Returns [{lead, others:[...]}] in the order of each lead's first appearance.
 function groupStories(items){
   const STOP = new Set(("the a an and or of to in on for with from by at as is are was were be been it its this that these those after over into about out up down off new says say said could would should will may might can has have had not but than then their there they them his her your you our we us what when who why how more most also just now one two three first second under between amid against across during before while via per vs " +
-    "zero day days hits fixes fix fixed critical flaw flaws vulnerability vulnerabilities security cyber cybersecurity attack attacks attacker attackers hackers hacker hacked hack patch patches patched update updates warns warning urges urged finds found users user hit lets let allow allows allowed bug bugs data breach exploit exploited exploitation exploits report reports reported leak leaked ransomware malware campaign threat threats released release releases supply chain global network networks detection business company companies tech").split(" "));
+    "zero day days hits fixes fix fixed critical flaw flaws vulnerability vulnerabilities security cyber cybersecurity attack attacks attacker attackers hackers hacker hacked hack patch patches patched update updates warns warning urges urged finds found users user hit lets let allow allows allowed bug bugs data breach exploit exploited exploitation exploits report reports reported leak leaked ransomware malware campaign threat threats released release releases supply chain global network networks detection business company companies tech confirm confirms confirmed cyberattack cyberattacks cyber-attack breached breaches reportedly suspected alleged allegedly discloses disclosed disclose reveals revealed announces announced investigating investigation impacts impacted exposed exposes targets targeted targeting hacked stolen").split(" "));
   const clean = t => t.replace(/&#?\w+;/g," ").replace(/’|‘|'/g,"");
   const toks = t => {
     const out = [];
@@ -153,11 +165,35 @@ function groupStories(items){
     const t = new Date(it.published_at).getTime();
     for (const g of groups){
       if (Math.abs(t - g.t) > 72 * 3600 * 1000) continue;
-      if (near(docs[g.seed], docs[i])){ g.others.push(it); return; }
+      if (near(docs[g.seed], docs[i])){ g.others.push(it); g.idx.push(i); return; }
     }
-    groups.push({ lead: it, others: [], seed: i, t });
+    groups.push({ lead: it, others: [], seed: i, t, idx: [i] });
   });
-  return groups.map(g => ({ lead: g.lead, others: g.others }));
+  // Second pass. A big story makes its own words common, which lowers their rarity and stops its later copies matching.
+  // So judge words by how often they recur inside a group instead, and fold stragglers into the group they belong to.
+  const generic = k => df.get(k) > N * 0.6;
+  const coreOf = g => {
+    const c = new Map(); g.idx.forEach(i => docs[i].forEach((_, k) => c.set(k, (c.get(k) || 0) + 1)));
+    const need = Math.max(2, Math.ceil(g.idx.length * 0.34));
+    return new Set([...c].filter(([k, v]) => v >= need && !generic(k)).map(([k]) => k));
+  };
+  const order = groups.map((g, n) => n).sort((x, y) => groups[y].idx.length - groups[x].idx.length);
+  const alive = new Set(groups);
+  order.forEach(bi => {
+    const B = groups[bi]; if (!alive.has(B) || B.idx.length < 3) return;
+    const core = coreOf(B);
+    groups.forEach(S => {
+      if (S === B || !alive.has(S) || S.idx.length > B.idx.length) return;
+      if (Math.abs(S.t - B.t) > 72 * 3600 * 1000) return;
+      const mine = new Set(); S.idx.forEach(i => docs[i].forEach((_, k) => mine.add(k)));
+      let shared = 0; mine.forEach(k => { if (core.has(k)) shared++; });
+      const lead = docs[S.seed].size || 1; let sl = 0; docs[S.seed].forEach((_, k) => { if (core.has(k)) sl++; });
+      if (S.idx.length === 1 ? (sl >= 3 || (sl >= 2 && lead <= 5 && sl / lead >= 0.5)) : shared >= 3){
+        B.others.push(S.lead, ...S.others); B.idx.push(...S.idx); alive.delete(S);
+      }
+    });
+  });
+  return groups.filter(g => alive.has(g)).map(g => ({ lead: g.lead, others: g.others }));
 }
 
 // Invite and password-reset emails land on the home page, so hand them to the sign-in app with their token.
@@ -214,6 +250,14 @@ function tidy(r){
   if (r.summary.toLowerCase().startsWith(r.title.toLowerCase().slice(0,40))) r.summary = "";   // Google News repeats the headline as the summary
   return r;
 }
+function clock(d){
+  const t = new Date(d); if (!d || isNaN(t)) return { hm:"--:--", day:"", full:"" };
+  const hm = t.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit", hour12:false });
+  const sod = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((sod(new Date()) - sod(t)) / 864e5);
+  const day = diff <= 0 ? "Today" : diff === 1 ? "Yesterday" : t.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short" });
+  return { hm, day, full: t.toLocaleString("en-GB", { weekday:"long", day:"numeric", month:"long", hour:"2-digit", minute:"2-digit" }) };
+}
 function ago(d){
   const m = Math.round((Date.now() - new Date(d)) / 60000);
   if (m < 2) return "now"; if (m < 60) return m + "m";
@@ -254,11 +298,12 @@ function render(){
   groups.forEach(({ lead:i, others }) => {
     const a = el("article","story" + (others.length && open.has(i.id) ? " open" : "")); a.dataset.id = i.id;
     const row = el("div","row"), body = el("div","body"), side = el("div","side");
+    const c = clock(i.published_at), tm = el("div","time"); tm.title = c.full; tm.append(el("b","",c.hm), el("span","",c.day));
     const top = el("div","top");
     const h = i.human_angle;
     if (h){ const ha = el("span","ha h" + h); ha.append(el("span","dot"), document.createTextNode(h + "/5")); top.appendChild(ha); }
     if (i.story_type) top.appendChild(el("span","type-tag",i.story_type.replace(/_/g," ")));
-    top.append(el("span","src",i.source_name || ""), el("span","",ago(i.published_at)));
+    top.append(el("span","src",i.source_name || ""));
     if (others.length){
       const m = el("button","more","+" + others.length + (others.length === 1 ? " more source" : " more sources"));
       m.setAttribute("aria-expanded", a.classList.contains("open")); m.dataset.toggle = "1"; top.appendChild(m);
@@ -267,7 +312,7 @@ function render(){
     const note = i.angle_note || (i.summary ? i.summary.slice(0,220) + (i.summary.length > 220 ? "…" : "") : "");
     if (note) body.appendChild(el("div","note",note));
     const link = el("a","btn","Open ↗"); link.href = safeUrl(i.url); link.target = "_blank"; link.rel = "noopener noreferrer";
-    side.appendChild(link); row.append(body, side); a.appendChild(row);
+    side.appendChild(link); row.append(tm, body, side); a.appendChild(row);
     if (others.length){
       const d = el("div","drawer"), inn = el("div","inner"), box2 = el("div","also");
       box2.appendChild(el("div","alsoh","Also reported by"));
@@ -284,6 +329,10 @@ $("#list").addEventListener("click", e => {
 $("#q").addEventListener("input", render);
 $("#region").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; region = b.dataset.r; if (!EMBED) try { localStorage.setItem("isaw-region", region); } catch {} syncRegion(); render(); });
 syncRegion();
+// Wide view: more of the screen, remembered on this device (not used when embedded)
+function setWide(on){ root.classList.toggle("wide", on && !EMBED); $("#wideBtn").setAttribute("aria-pressed", on); try { localStorage.setItem("isaw-wide", on ? "1" : "0"); } catch {} }
+{ let w = false; try { w = localStorage.getItem("isaw-wide") === "1"; } catch {} root.classList.toggle("wide", w && !EMBED); $("#wideBtn").setAttribute("aria-pressed", w); }
+$("#wideBtn").addEventListener("click", () => setWide(!root.classList.contains("wide")));
 load(); setInterval(load, 5 * 60 * 1000);
 </script>
 </body>

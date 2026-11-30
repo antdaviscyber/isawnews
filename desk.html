@@ -63,6 +63,16 @@
   .rseg button{font-size:13px;font-weight:700;padding:6px 13px;border-radius:999px;color:var(--mute)}
   .rseg button[aria-pressed=true]{background:var(--ink);color:#fff}
   .pick{flex:none;width:28px;height:28px;margin-top:1px;border:2px solid var(--line);background:var(--card);border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:transparent;font-weight:800;font-size:17px;line-height:1}
+
+  /* Digital time stamp on the left of each story, and the wide view */
+  .time{flex:none;width:66px;text-align:center;padding-top:1px}
+  .time b{display:block;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;font-size:16px;font-weight:700;letter-spacing:.05em;line-height:1;color:var(--gold);background:#16181D;border:1px solid #2A2E36;border-radius:6px;padding:6px 0}
+  .time span{display:block;font-size:11px;color:var(--mute);margin-top:5px;line-height:1.25}
+  @media (max-width:520px){.time{width:auto;display:flex;align-items:center;gap:8px;text-align:left}.time b{padding:4px 8px;font-size:14px}.time span{margin:0;font-size:12px}}
+  .widebtn{display:none;margin:0 0 10px 8px;vertical-align:top;font-size:13px;font-weight:700;color:var(--mute);border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px}
+  .widebtn[aria-pressed=true]{background:var(--ink);color:#fff}
+  @media (min-width:900px){.widebtn{display:inline-block}}
+  html.wide{--col:1240px}
   .pick:hover{border-color:var(--mute)}
   .pick[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--goldink)}
   .story.picked{background:rgba(255,209,0,.12);box-shadow:-14px 0 0 rgba(255,209,0,.12),inset 3px 0 0 var(--gold)}
@@ -243,7 +253,7 @@
     </nav>
   </header>
   <main>
-    <div id="wireSearch" class="wire-search"><div class="rseg" id="regionToggle" role="group" aria-label="Region"><button data-r="all" aria-pressed="true">All</button><button data-r="uk" aria-pressed="false">UK</button><button data-r="us" aria-pressed="false">US</button></div><input type="search" id="wireSearchInput" placeholder="Search the wire…"></div>
+    <div id="wireSearch" class="wire-search"><div class="rseg" id="regionToggle" role="group" aria-label="Region"><button data-r="all" aria-pressed="true">All</button><button data-r="uk" aria-pressed="false">UK</button><button data-r="us" aria-pressed="false">US</button></div><button class="widebtn" id="wideBtn" type="button" aria-pressed="false" title="Use more of the screen width">Wide</button><input type="search" id="wireSearchInput" placeholder="Search the wire…"></div>
     <div id="queue"></div>
     <div id="drafts" hidden></div>
     <div id="adminview" hidden>
@@ -311,7 +321,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // Groups near-duplicate stories. Returns [{lead, others:[...]}] in the order of each lead's first appearance.
 function groupStories(items){
   const STOP = new Set(("the a an and or of to in on for with from by at as is are was were be been it its this that these those after over into about out up down off new says say said could would should will may might can has have had not but than then their there they them his her your you our we us what when who why how more most also just now one two three first second under between amid against across during before while via per vs " +
-    "zero day days hits fixes fix fixed critical flaw flaws vulnerability vulnerabilities security cyber cybersecurity attack attacks attacker attackers hackers hacker hacked hack patch patches patched update updates warns warning urges urged finds found users user hit lets let allow allows allowed bug bugs data breach exploit exploited exploitation exploits report reports reported leak leaked ransomware malware campaign threat threats released release releases supply chain global network networks detection business company companies tech").split(" "));
+    "zero day days hits fixes fix fixed critical flaw flaws vulnerability vulnerabilities security cyber cybersecurity attack attacks attacker attackers hackers hacker hacked hack patch patches patched update updates warns warning urges urged finds found users user hit lets let allow allows allowed bug bugs data breach exploit exploited exploitation exploits report reports reported leak leaked ransomware malware campaign threat threats released release releases supply chain global network networks detection business company companies tech confirm confirms confirmed cyberattack cyberattacks cyber-attack breached breaches reportedly suspected alleged allegedly discloses disclosed disclose reveals revealed announces announced investigating investigation impacts impacted exposed exposes targets targeted targeting hacked stolen").split(" "));
   const clean = t => t.replace(/&#?\w+;/g," ").replace(/’|‘|'/g,"");
   const toks = t => {
     const out = [];
@@ -345,11 +355,35 @@ function groupStories(items){
     const t = new Date(it.published_at).getTime();
     for (const g of groups){
       if (Math.abs(t - g.t) > 72 * 3600 * 1000) continue;
-      if (near(docs[g.seed], docs[i])){ g.others.push(it); return; }
+      if (near(docs[g.seed], docs[i])){ g.others.push(it); g.idx.push(i); return; }
     }
-    groups.push({ lead: it, others: [], seed: i, t });
+    groups.push({ lead: it, others: [], seed: i, t, idx: [i] });
   });
-  return groups.map(g => ({ lead: g.lead, others: g.others }));
+  // Second pass. A big story makes its own words common, which lowers their rarity and stops its later copies matching.
+  // So judge words by how often they recur inside a group instead, and fold stragglers into the group they belong to.
+  const generic = k => df.get(k) > N * 0.6;
+  const coreOf = g => {
+    const c = new Map(); g.idx.forEach(i => docs[i].forEach((_, k) => c.set(k, (c.get(k) || 0) + 1)));
+    const need = Math.max(2, Math.ceil(g.idx.length * 0.34));
+    return new Set([...c].filter(([k, v]) => v >= need && !generic(k)).map(([k]) => k));
+  };
+  const order = groups.map((g, n) => n).sort((x, y) => groups[y].idx.length - groups[x].idx.length);
+  const alive = new Set(groups);
+  order.forEach(bi => {
+    const B = groups[bi]; if (!alive.has(B) || B.idx.length < 3) return;
+    const core = coreOf(B);
+    groups.forEach(S => {
+      if (S === B || !alive.has(S) || S.idx.length > B.idx.length) return;
+      if (Math.abs(S.t - B.t) > 72 * 3600 * 1000) return;
+      const mine = new Set(); S.idx.forEach(i => docs[i].forEach((_, k) => mine.add(k)));
+      let shared = 0; mine.forEach(k => { if (core.has(k)) shared++; });
+      const lead = docs[S.seed].size || 1; let sl = 0; docs[S.seed].forEach((_, k) => { if (core.has(k)) sl++; });
+      if (S.idx.length === 1 ? (sl >= 3 || (sl >= 2 && lead <= 5 && sl / lead >= 0.5)) : shared >= 3){
+        B.others.push(S.lead, ...S.others); B.idx.push(...S.idx); alive.delete(S);
+      }
+    });
+  });
+  return groups.filter(g => alive.has(g)).map(g => ({ lead: g.lead, others: g.others }));
 }
 
 
@@ -449,6 +483,10 @@ $("#sortToggle").onclick = e => {
 };
 $("#wireSearchInput").addEventListener("input", renderQueue);
 let regionSel = localStorage.getItem("isaw_region") || "all";
+// Wide view: more of the screen, remembered on this device
+function setWide(on){ document.documentElement.classList.toggle("wide", on); $("#wideBtn").setAttribute("aria-pressed", on); try { localStorage.setItem("isaw-wide", on ? "1" : "0"); } catch {} }
+{ let w = false; try { w = localStorage.getItem("isaw-wide") === "1"; } catch {} setWide(w); }
+$("#wideBtn").onclick = () => setWide(!document.documentElement.classList.contains("wide"));
 const syncRegion = () => $$("#regionToggle button").forEach(b => b.setAttribute("aria-pressed", b.dataset.r===regionSel));
 $("#regionToggle").onclick = e => { const b = e.target.closest("button"); if (!b) return; regionSel = b.dataset.r; localStorage.setItem("isaw_region", regionSel); syncRegion(); renderQueue(); };
 syncRegion();
@@ -538,12 +576,12 @@ function renderQueue(){
     <article class="story${picked.has(i.id)?" picked":""}" data-id="${i.id}">
       <div class="row">
         <button class="pick" data-act="pick" aria-pressed="${picked.has(i.id)}" aria-label="Select this story" title="Select">✓</button>
+        ${(() => { const c = clock(i.published_at ?? i.fetched_at); return `<div class="time" title="${esc(c.full)}"><b>${c.hm}</b><span>${esc(c.day)}</span></div>`; })()}
         <div class="body">
           <div class="top">
             ${angle(i.human_angle)}
             ${i.story_type ? `<span class="type-tag">${esc(storyTypeLabel(i.story_type))}</span>` : ""}
             <span>${esc(i.sources?.name ?? "")}</span>
-            <span>${ago(i.published_at ?? i.fetched_at)}</span>
             ${others.length ? `<button class="more" data-act="toggle" aria-expanded="false">+${others.length} more ${others.length===1?"source":"sources"}</button>` : ""}
           </div>
           <h3>${esc(i.title)}</h3>
@@ -847,6 +885,14 @@ $("#genBtn").onclick = async () => {
 function angle(a){ const c=a?("h"+a):""; return `<span class="ha ${c}"><span class="dot"></span>${a?a+"/5":"untriaged"}</span>`; }
 const STYPE = { people_impacted:"People", watch_behaviour:"Behaviour", active_warning:"Warning", niche_quirky:"Quirky", technical:"Technical" };
 function storyTypeLabel(t){ return STYPE[t] ?? t; }
+function clock(d){
+  const t = new Date(d); if (!d || isNaN(t)) return { hm:"--:--", day:"", full:"" };
+  const hm = t.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit", hour12:false });
+  const sod = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((sod(new Date()) - sod(t)) / 864e5);
+  const day = diff <= 0 ? "Today" : diff === 1 ? "Yesterday" : t.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short" });
+  return { hm, day, full: t.toLocaleString("en-GB", { weekday:"long", day:"numeric", month:"long", hour:"2-digit", minute:"2-digit" }) };
+}
 function ago(d){ if(!d) return ""; const m=Math.round((Date.now()-new Date(d))/60000); if(m<1) return "now"; if(m<60) return m+"m"; const h=Math.round(m/60); if(h<24) return h+"h"; return Math.round(h/24)+"d"; }
 function esc(s){ return String(s ?? "").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function slug(s){ return s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,80)+"-"+Date.now().toString(36); }
