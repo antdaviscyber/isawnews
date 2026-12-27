@@ -42,6 +42,7 @@
   .seg button{font-size:13px;font-weight:700;padding:6px 13px;border-radius:999px;color:var(--mute)}
   .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
   .count{font-size:13px;color:var(--mute);white-space:nowrap}
+  .filters{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px 0 4px}
   .empty{padding:64px 20px;text-align:center;color:var(--mute)}
   .empty b{display:block;font-family:var(--serif);font-size:20px;color:var(--ink);margin-bottom:6px;font-weight:500}
 
@@ -100,7 +101,8 @@
   html.embed .ebar a:hover{color:var(--ink);text-decoration:underline}
   html.embed main{padding:0 14px 8px;max-width:none}
   html.embed .tools{padding:12px 0 2px}
-  html.embed.nocontrols .tools{display:none}
+  html.embed.nocontrols .tools,html.embed.nocontrols .filters{display:none}
+  html.embed .filters{padding:6px 0 2px}
   html.embed .widebtn{display:none !important}
   html.embed .story{padding:14px 0}
   html.embed .story h3{font-size:19px}
@@ -122,6 +124,10 @@
     <div class="seg" id="region" role="group" aria-label="Region"><button data-r="all" aria-pressed="true">All</button><button data-r="uk" aria-pressed="false">UK</button><button data-r="us" aria-pressed="false">US</button></div>
     <span class="count" id="count"></span>
     <button class="widebtn" id="wideBtn" type="button" aria-pressed="false" title="Use more of the screen width" style="margin:0">Wide</button>
+  </div>
+  <div class="filters" id="filters">
+    <div class="seg" id="kind" role="group" aria-label="Type of story"><button data-k="all" aria-pressed="true">All</button><button data-k="breaches" aria-pressed="false">Breaches</button><button data-k="news" aria-pressed="false">News</button></div>
+    <div class="seg" id="stars" role="group" aria-label="Minimum rating"><button data-s="0" aria-pressed="true">All stars</button><button data-s="3" aria-pressed="false">3+ ★</button><button data-s="4" aria-pressed="false">4+ ★</button><button data-s="5" aria-pressed="false">5 ★</button></div>
   </div>
   <div id="list"><div class="load">Loading the wire…</div></div>
   <div class="foot" id="foot">Headlines link to the original publishers. Newest first, updated every few minutes. <a href="embed.html">Embed this on your site</a></div>
@@ -169,29 +175,20 @@ function groupStories(items){
     }
     groups.push({ lead: it, others: [], seed: i, t, idx: [i] });
   });
-  // Second pass. A big story makes its own words common, which lowers their rarity and stops its later copies matching.
-  // So judge words by how often they recur inside a group instead, and fold stragglers into the group they belong to.
-  const generic = k => df.get(k) > N * 0.6;
-  const coreOf = g => {
-    const c = new Map(); g.idx.forEach(i => docs[i].forEach((_, k) => c.set(k, (c.get(k) || 0) + 1)));
-    const need = Math.max(2, Math.ceil(g.idx.length * 0.34));
-    return new Set([...c].filter(([k, v]) => v >= need && !generic(k)).map(([k]) => k));
-  };
-  const order = groups.map((g, n) => n).sort((x, y) => groups[y].idx.length - groups[x].idx.length);
-  const alive = new Set(groups);
-  order.forEach(bi => {
-    const B = groups[bi]; if (!alive.has(B) || B.idx.length < 3) return;
-    const core = coreOf(B);
-    groups.forEach(S => {
-      if (S === B || !alive.has(S) || S.idx.length > B.idx.length) return;
-      if (Math.abs(S.t - B.t) > 72 * 3600 * 1000) return;
-      const mine = new Set(); S.idx.forEach(i => docs[i].forEach((_, k) => mine.add(k)));
-      let shared = 0; mine.forEach(k => { if (core.has(k)) shared++; });
-      const lead = docs[S.seed].size || 1; let sl = 0; docs[S.seed].forEach((_, k) => { if (core.has(k)) sl++; });
-      if (S.idx.length === 1 ? (sl >= 3 || (sl >= 2 && lead <= 5 && sl / lead >= 0.5)) : shared >= 3){
-        B.others.push(S.lead, ...S.others); B.idx.push(...S.idx); alive.delete(S);
+  // Second pass. A big story makes its own words common, which lowers their rarity (and the page only ever sees the newest
+  // 150 items), so copies stop matching. Words that recur often but are not everywhere mark a running story: fold groups that share three of them.
+  const burst = k => df.get(k) >= 6 && df.get(k) <= N * 0.6;
+  groups.forEach(g => { g.tok = new Set(); docs[g.seed].forEach((_, k) => g.tok.add(k)); g.lead0 = docs[g.seed].size; });
+  const alive = new Set(groups), WIN = 72 * 3600 * 1000;
+  for (let pass = 0; pass < 2; pass++) groups.forEach(S => {
+    if (!alive.has(S)) return;
+    for (const B of groups){
+      if (B === S || !alive.has(B) || Math.abs(S.t - B.t) > WIN) continue;
+      let sh = 0, sb = 0; S.tok.forEach(k => { if (burst(k)){ sb++; if (B.tok.has(k)) sh++; } });
+      if (sh >= 3 || (sh >= 2 && S.lead0 <= 3 && sh === sb)){
+        B.others.push(S.lead, ...S.others); S.tok.forEach(k => B.tok.add(k)); alive.delete(S); return;
       }
-    });
+    }
   });
   return groups.filter(g => alive.has(g)).map(g => ({ lead: g.lead, others: g.others }));
 }
@@ -239,6 +236,20 @@ function postHeight(){ if (!EMBED || parent === window) return; parent.postMessa
 if (EMBED && window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
 function syncRegion(){ document.querySelectorAll("#region button").forEach(b => b.setAttribute("aria-pressed", b.dataset.r === region)); }
 
+// Type (all | breaches | news) and minimum stars. Both are applied by the database, so a 5-star view
+// shows every 5-star story in the window, not just those among the newest 150. Address bar: kind=breaches|news  min=3|4|5
+let kind = "all", minStars = MINSCORE, seq = 0;
+{
+  const k = (Q.get("kind") || "").toLowerCase();
+  if (["all","breaches","news"].includes(k)) kind = k;
+  else if (!EMBED) { try { const v = localStorage.getItem("isaw-kind"); if (["all","breaches","news"].includes(v)) kind = v; } catch {} }
+  if (Q.get("min") == null && !EMBED) { try { const n = parseInt(localStorage.getItem("isaw-stars"), 10); if ([0,3,4,5].includes(n)) minStars = n; } catch {} }
+}
+function syncFilters(){
+  document.querySelectorAll("#kind button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === kind));
+  document.querySelectorAll("#stars button").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.s) === minStars));
+}
+
 $("#dateline").textContent = new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
 
 function tidy(r){
@@ -268,16 +279,20 @@ function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.c
 function safeUrl(u){ try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : "#"; } catch { return "#"; } }
 
 async function load(){
+  const mine = ++seq;
   try {
-    const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/public_wire_v2", {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/public_wire_v3", {
       method:"POST",
       headers:{ apikey:ANON, Authorization:"Bearer " + ANON, "Content-Type":"application/json" },
-      body: JSON.stringify({ max_age_hours:HOURS, max_items:150 })
+      body: JSON.stringify({ max_age_hours:HOURS, max_items:(kind !== "all" || minStars) ? 200 : 150, min_stars:minStars, kind })
     });
     if (!r.ok) throw new Error(r.status);
-    items = (await r.json()).map(tidy); loaded = true;
+    const rows = (await r.json()).map(tidy);
+    if (mine !== seq) return;   // a newer request has been made since this one
+    items = rows; loaded = true;
     render();
   } catch {
+    if (mine !== seq) return;
     if (!loaded) $("#list").replaceChildren(Object.assign(el("div","empty"),{innerHTML:"<b>The wire didn't load</b>Check your connection and refresh the page."}));
   }
 }
@@ -285,13 +300,12 @@ async function load(){
 function render(){
   const term = $("#q").value.trim().toLowerCase();
   let list = region === "all" ? items : items.filter(i => i.region === region);
-  if (MINSCORE) list = list.filter(i => (i.human_angle || 0) >= MINSCORE);
   if (term) list = list.filter(i => `${i.title} ${i.summary} ${i.source_name}`.toLowerCase().includes(term));
   const groups = groupStories(list).slice(0, LIMIT || undefined);
   $("#count").textContent = groups.length + (groups.length === 1 ? " story" : " stories");
   const box = $("#list"); box.replaceChildren();
   if (!list.length){
-    const e = el("div","empty"); e.append(el("b","", term ? "No matches" : "The wire is clear"), document.createTextNode(term ? `Nothing matches "${term}".` : region !== "all" ? `No ${region.toUpperCase()} stories right now. Try All.` : "New stories arrive every few minutes."));
+    const e = el("div","empty"); e.append(el("b","", term ? "No matches" : "The wire is clear"), document.createTextNode(term ? `Nothing matches "${term}".` : (kind !== "all" || minStars) ? "Nothing matches these filters right now. Try All, or a lower star rating." : region !== "all" ? `No ${region.toUpperCase()} stories right now. Try All.` : "New stories arrive every few minutes."));
     box.appendChild(e); return;
   }
   const open = new Set([...document.querySelectorAll(".story.open")].map(x => x.dataset.id));
@@ -329,6 +343,10 @@ $("#list").addEventListener("click", e => {
 $("#q").addEventListener("input", render);
 $("#region").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; region = b.dataset.r; if (!EMBED) try { localStorage.setItem("isaw-region", region); } catch {} syncRegion(); render(); });
 syncRegion();
+function refilter(){ syncFilters(); loaded = false; $("#list").replaceChildren(el("div","load","Loading…")); load(); }
+$("#kind").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.dataset.k === kind) return; kind = b.dataset.k; if (!EMBED) try { localStorage.setItem("isaw-kind", kind); } catch {} refilter(); });
+$("#stars").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const n = Number(b.dataset.s); if (n === minStars) return; minStars = n; if (!EMBED) try { localStorage.setItem("isaw-stars", String(n)); } catch {} refilter(); });
+syncFilters();
 // Wide view: more of the screen, remembered on this device (not used when embedded)
 function setWide(on){ root.classList.toggle("wide", on && !EMBED); $("#wideBtn").setAttribute("aria-pressed", on); try { localStorage.setItem("isaw-wide", on ? "1" : "0"); } catch {} }
 { let w = false; try { w = localStorage.getItem("isaw-wide") === "1"; } catch {} root.classList.toggle("wide", w && !EMBED); $("#wideBtn").setAttribute("aria-pressed", w); }

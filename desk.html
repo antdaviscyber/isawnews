@@ -59,7 +59,7 @@
   .type-tag{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--ink);background:var(--line2);padding:2px 8px;border-radius:5px;text-transform:capitalize}
   .story h3{margin:0;font-family:var(--serif);font-weight:500;font-size:21px;line-height:1.25;letter-spacing:-.005em}
   .story .note{margin-top:6px;color:var(--mute);font-size:15px}
-  .rseg{display:inline-flex;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px;margin-bottom:10px}
+  .rseg{display:inline-flex;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px;margin:0 8px 10px 0}
   .rseg button{font-size:13px;font-weight:700;padding:6px 13px;border-radius:999px;color:var(--mute)}
   .rseg button[aria-pressed=true]{background:var(--ink);color:#fff}
   .pick{flex:none;width:28px;height:28px;margin-top:1px;border:2px solid var(--line);background:var(--card);border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:transparent;font-weight:800;font-size:17px;line-height:1}
@@ -238,6 +238,7 @@
       <div class="brand">ISAW <em>News</em></div>
       <div style="display:flex;align-items:center;gap:14px">
         <div class="dateline" id="dateline"></div>
+        <a href="tv.html" target="_blank" rel="noopener" style="color:#AEB4BB;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding-bottom:3px;text-decoration:none">TV view</a>
         <button id="signOut" style="color:#AEB4BB;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding-bottom:3px">Sign out</button>
       </div>
     </div>
@@ -253,7 +254,7 @@
     </nav>
   </header>
   <main>
-    <div id="wireSearch" class="wire-search"><div class="rseg" id="regionToggle" role="group" aria-label="Region"><button data-r="all" aria-pressed="true">All</button><button data-r="uk" aria-pressed="false">UK</button><button data-r="us" aria-pressed="false">US</button></div><button class="widebtn" id="wideBtn" type="button" aria-pressed="false" title="Use more of the screen width">Wide</button><input type="search" id="wireSearchInput" placeholder="Search the wire…"></div>
+    <div id="wireSearch" class="wire-search"><div class="rseg" id="regionToggle" role="group" aria-label="Region"><button data-r="all" aria-pressed="true">All</button><button data-r="uk" aria-pressed="false">UK</button><button data-r="us" aria-pressed="false">US</button></div><div class="rseg" id="kindToggle" role="group" aria-label="Type of story"><button data-k="all" aria-pressed="true">All</button><button data-k="breaches" aria-pressed="false">Breaches</button><button data-k="news" aria-pressed="false">News</button></div><div class="rseg" id="starToggle" role="group" aria-label="Minimum rating"><button data-s="0" aria-pressed="true">All stars</button><button data-s="3" aria-pressed="false">3+ ★</button><button data-s="4" aria-pressed="false">4+ ★</button><button data-s="5" aria-pressed="false">5 ★</button></div><button class="widebtn" id="wideBtn" type="button" aria-pressed="false" title="Use more of the screen width">Wide</button><input type="search" id="wireSearchInput" placeholder="Search the wire…"></div>
     <div id="queue"></div>
     <div id="drafts" hidden></div>
     <div id="adminview" hidden>
@@ -359,29 +360,20 @@ function groupStories(items){
     }
     groups.push({ lead: it, others: [], seed: i, t, idx: [i] });
   });
-  // Second pass. A big story makes its own words common, which lowers their rarity and stops its later copies matching.
-  // So judge words by how often they recur inside a group instead, and fold stragglers into the group they belong to.
-  const generic = k => df.get(k) > N * 0.6;
-  const coreOf = g => {
-    const c = new Map(); g.idx.forEach(i => docs[i].forEach((_, k) => c.set(k, (c.get(k) || 0) + 1)));
-    const need = Math.max(2, Math.ceil(g.idx.length * 0.34));
-    return new Set([...c].filter(([k, v]) => v >= need && !generic(k)).map(([k]) => k));
-  };
-  const order = groups.map((g, n) => n).sort((x, y) => groups[y].idx.length - groups[x].idx.length);
-  const alive = new Set(groups);
-  order.forEach(bi => {
-    const B = groups[bi]; if (!alive.has(B) || B.idx.length < 3) return;
-    const core = coreOf(B);
-    groups.forEach(S => {
-      if (S === B || !alive.has(S) || S.idx.length > B.idx.length) return;
-      if (Math.abs(S.t - B.t) > 72 * 3600 * 1000) return;
-      const mine = new Set(); S.idx.forEach(i => docs[i].forEach((_, k) => mine.add(k)));
-      let shared = 0; mine.forEach(k => { if (core.has(k)) shared++; });
-      const lead = docs[S.seed].size || 1; let sl = 0; docs[S.seed].forEach((_, k) => { if (core.has(k)) sl++; });
-      if (S.idx.length === 1 ? (sl >= 3 || (sl >= 2 && lead <= 5 && sl / lead >= 0.5)) : shared >= 3){
-        B.others.push(S.lead, ...S.others); B.idx.push(...S.idx); alive.delete(S);
+  // Second pass. A big story makes its own words common, which lowers their rarity (and the page only ever sees the newest
+  // 150 items), so copies stop matching. Words that recur often but are not everywhere mark a running story: fold groups that share three of them.
+  const burst = k => df.get(k) >= 6 && df.get(k) <= N * 0.6;
+  groups.forEach(g => { g.tok = new Set(); docs[g.seed].forEach((_, k) => g.tok.add(k)); g.lead0 = docs[g.seed].size; });
+  const alive = new Set(groups), WIN = 72 * 3600 * 1000;
+  for (let pass = 0; pass < 2; pass++) groups.forEach(S => {
+    if (!alive.has(S)) return;
+    for (const B of groups){
+      if (B === S || !alive.has(B) || Math.abs(S.t - B.t) > WIN) continue;
+      let sh = 0, sb = 0; S.tok.forEach(k => { if (burst(k)){ sb++; if (B.tok.has(k)) sh++; } });
+      if (sh >= 3 || (sh >= 2 && S.lead0 <= 3 && sh === sb)){
+        B.others.push(S.lead, ...S.others); S.tok.forEach(k => B.tok.add(k)); alive.delete(S); return;
       }
-    });
+    }
   });
   return groups.filter(g => alive.has(g)).map(g => ({ lead: g.lead, others: g.others }));
 }
@@ -490,13 +482,25 @@ $("#wideBtn").onclick = () => setWide(!document.documentElement.classList.contai
 const syncRegion = () => $$("#regionToggle button").forEach(b => b.setAttribute("aria-pressed", b.dataset.r===regionSel));
 $("#regionToggle").onclick = e => { const b = e.target.closest("button"); if (!b) return; regionSel = b.dataset.r; localStorage.setItem("isaw_region", regionSel); syncRegion(); renderQueue(); };
 syncRegion();
+// Type and minimum stars are applied in the query, so a 5-star view is not limited to the newest 300.
+let kindSel = localStorage.getItem("isaw_kind") || "all", starSel = parseInt(localStorage.getItem("isaw_stars"), 10) || 0;
+if (!["all","breaches","news"].includes(kindSel)) kindSel = "all";
+if (![0,3,4,5].includes(starSel)) starSel = 0;
+const syncFilters = () => { $$("#kindToggle button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k===kindSel)); $$("#starToggle button").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.s)===starSel)); };
+$("#kindToggle").onclick = e => { const b = e.target.closest("button"); if (!b || b.dataset.k===kindSel) return; kindSel = b.dataset.k; localStorage.setItem("isaw_kind", kindSel); syncFilters(); loadQueue(); };
+$("#starToggle").onclick = e => { const b = e.target.closest("button"); if (!b) return; const n = Number(b.dataset.s); if (n===starSel) return; starSel = n; localStorage.setItem("isaw_stars", String(n)); syncFilters(); loadQueue(); };
+syncFilters();
 
 async function loadQueue(){
   let q = sb.from("raw_items")
-    .select("id,url,title,summary,published_at,fetched_at,human_angle,angle_note,story_type,region,sources(name,weight,region)")
-    .eq("status","new").not("on_topic","is",false).limit(200);
+    .select("id,url,title,summary,published_at,fetched_at,human_angle,stars,angle_note,story_type,region,is_breach,sources(name,weight,region)")
+    .eq("status","new").not("on_topic","is",false)
+    .gte("published_at", new Date(Date.now() - 72*3600*1000).toISOString()).limit(300);
+  if (kindSel==="breaches") q = q.eq("is_breach", true);
+  else if (kindSel==="news") q = q.or("is_breach.is.null,is_breach.eq.false");
+  if (starSel) q = q.gte("stars", starSel);
   q = sortMode==="human"
-    ? q.order("human_angle",{ascending:false,nullsFirst:false}).order("published_at",{ascending:false,nullsFirst:false})
+    ? q.order("stars",{ascending:false,nullsFirst:false}).order("published_at",{ascending:false,nullsFirst:false})
     : q.order("published_at",{ascending:false,nullsFirst:false});
   queue = (await q).data ?? [];
   $("#cNew").textContent = queue.length;
@@ -579,7 +583,7 @@ function renderQueue(){
         ${(() => { const c = clock(i.published_at ?? i.fetched_at); return `<div class="time" title="${esc(c.full)}"><b>${c.hm}</b><span>${esc(c.day)}</span></div>`; })()}
         <div class="body">
           <div class="top">
-            ${angle(i.human_angle)}
+            ${angle(i.stars ?? i.human_angle)}
             ${i.story_type ? `<span class="type-tag">${esc(storyTypeLabel(i.story_type))}</span>` : ""}
             <span>${esc(i.sources?.name ?? "")}</span>
             ${others.length ? `<button class="more" data-act="toggle" aria-expanded="false">+${others.length} more ${others.length===1?"source":"sources"}</button>` : ""}
