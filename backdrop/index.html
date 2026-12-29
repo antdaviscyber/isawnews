@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Yellow Lava Ambient Backdrop</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; background: #000; }
+  #hint {
+    position: fixed; left: 28px; bottom: 22px;
+    font: 14px/1.7 "Courier New", Courier, monospace; letter-spacing: 0.12em;
+    color: rgba(254,207,0,0.85); text-transform: uppercase;
+    opacity: 0; transition: opacity 0.8s; pointer-events: none; white-space: pre;
+  }
+  #hint.show { opacity: 1; }
+  body.idle { cursor: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint"></div>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  const hintEl = document.getElementById('hint');
+  const TAU = Math.PI * 2;
+  if (!CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
+  }
+  const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+  const smooth = v => { v = clamp(v); return v * v * (3 - 2 * v); };
+  function hash(a, b) {
+    let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967295;
+  }
+
+  const MODES = ['Cyber lava lamp', 'Dot matrix lava', 'Circuit glow', 'Data thermals'];
+  const S = { mode: 2, bright: 0.8, auto: false, lock: false, chip: 0, lvl: 0, T: 0, mic: false, micErr: false };
+  const CHIPS = ['centre', 'left', 'right'];
+  (function loadPrefs() {
+    const q = {}, names = { lamp: 0, dots: 1, circuit: 2, thermal: 3 }, chips = { centre: 0, center: 0, left: 1, right: 2 };
+    try { new URLSearchParams(location.search).forEach((v, k) => { q[k] = v; }); } catch (e) {}
+    let st = {}; try { st = JSON.parse(localStorage.getItem('ycl') || '{}'); } catch (e) {}
+    const pick = (qv, sv, map, max) => {
+      const v = qv !== undefined ? qv : sv; if (v === undefined) return undefined;
+      const n = map && map[v] !== undefined ? map[v] : Number(v);
+      return Number.isInteger(n) && n >= 0 && n <= max ? n : undefined;
+    };
+    const m = q.mode !== undefined && !(q.mode in names) ? pick(String(Number(q.mode) - 1), undefined, null, 3) : pick(q.mode, st.mode, names, 3);
+    if (m !== undefined) S.mode = m;
+    const c = pick(q.chip, st.chip, chips, 2); if (c !== undefined) S.chip = c;
+    const lk = q.lock !== undefined ? !(q.lock === '0' || q.lock === 'false') : st.lock;
+    if (lk !== undefined) S.lock = !!lk;
+    const b = q.bright !== undefined ? Number(q.bright) / 100 : st.bright;
+    if (b && b >= 0.1 && b <= 1) S.bright = b;
+  })();
+  function savePrefs() {
+    try { localStorage.setItem('ycl', JSON.stringify({ mode: S.mode, lock: S.lock, bright: S.bright, chip: S.chip })); } catch (e) {}
+  }
+  let W = 0, H = 0, DPR = 1, asp = 1;
+  let fade = 1, fadeDir = 0, pending = 2, modeAt = 0;
+  let hintUntil = 0;
+
+  // ---------- sizing ----------
+  let low, lowCtx, lowImg, lw, lh;
+  let cell, cols, rows, ox, oy, disp;
+  let circ = null, circStatic = null;
+  let noise;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight; asp = W / H;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    lw = 220; lh = Math.max(2, Math.round(lw * H / W));
+    low = document.createElement('canvas'); low.width = lw; low.height = lh;
+    lowCtx = low.getContext('2d'); lowImg = lowCtx.createImageData(lw, lh);
+    cell = Math.max(8, Math.round(Math.min(W, H) / 72));
+    cols = Math.floor(W / cell); rows = Math.floor(H / cell);
+    ox = (W - cols * cell) / 2; oy = (H - rows * cell) / 2;
+    disp = new Float32Array(cols * rows);
+    buildCircuit();
+  }
+  window.addEventListener('resize', resize);
+
+  function makeNoise() {
+    noise = document.createElement('canvas'); noise.width = noise.height = 160;
+    const n = noise.getContext('2d'), img = n.createImageData(160, 160);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = Math.random() * 255;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255;
+    }
+    n.putImageData(img, 0, 0);
+  }
+
+  // ---------- lava field ----------
+  const NB = 8, bx = new Float32Array(NB), by = new Float32Array(NB), br = new Float32Array(NB);
+  function updateBlobs(T) {
+    const boost = 1 + S.lvl * 0.35;
+    for (let k = 0; k < NB; k++) {
+      const r = 0.15 + 0.13 * hash(k, 1);
+      const cx = (hash(k, 8) * 2 - 1) * asp * 0.75;
+      const ax = 0.12 + 0.3 * hash(k, 2), ay = 0.5 + 0.4 * hash(k, 3);
+      const sx = 0.05 + 0.06 * hash(k, 4), sy = 0.035 + 0.05 * hash(k, 5);
+      bx[k] = cx + ax * Math.sin(T * sx + hash(k, 6) * TAU);
+      by[k] = ay * Math.sin(T * sy + hash(k, 7) * TAU) * 1.05;
+      br[k] = r * boost;
+    }
+  }
+  function lava(x, y) {
+    let f = 0;
+    for (let k = 0; k < NB; k++) {
+      const dx = x - bx[k], dy = y - by[k];
+      f += br[k] * br[k] / (dx * dx + dy * dy + 0.003);
+    }
+    f += Math.exp(-(y + 1.15) * 3.2) * 0.6 + Math.exp((y - 1.2) * 3.2) * 0.15;
+    return f;
+  }
+  function lavaBrightness(f) {
+    const body = smooth((f - 0.85) / 0.5);
+    const core = clamp((f - 1) / 3);
+    let halo = clamp(f * 0.35); halo = halo * halo * 0.5;
+    return Math.max(halo, body * (0.55 + 0.45 * core));
+  }
+
+  // ---------- mode 1: cyber lava lamp ----------
+  const HEX = '0123456789ABCDEF';
+  function drawLamp(T) {
+    updateBlobs(T);
+    const d = lowImg.data;
+    for (let py = 0; py < lh; py++) {
+      const y = 1 - (py + 0.5) / lh * 2;
+      for (let px = 0; px < lw; px++) {
+        const x = ((px + 0.5) / lw * 2 - 1) * asp;
+        const i = lavaBrightness(lava(x, y));
+        const o = (py * lw + px) * 4;
+        d[o] = 254 * i;
+        d[o + 1] = 207 * Math.pow(i, 1.35);
+        d[o + 2] = i > 0.9 ? 110 * (i - 0.9) * 10 : 0;
+        d[o + 3] = 255;
+      }
+    }
+    lowCtx.putImageData(lowImg, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(low, 0, 0, W, H);
+    // data drifting inside the wax
+    const g = Math.max(18, Math.round(H / 30));
+    ctx.font = (g * 0.62) + 'px "Courier New", monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const slice = Math.floor(T * 0.35);
+    for (let cy = 0; cy * g < H; cy++) for (let cx = 0; cx * g < W; cx++) {
+      const x = ((cx + 0.5) * g / W * 2 - 1) * asp, y = 1 - (cy + 0.5) * g / H * 2;
+      const f = lava(x, y);
+      if (f < 1.5) continue;
+      const ch = HEX[(hash(cx * 7 + slice * (hash(cx, cy) > 0.7 ? 1 : 0), cy) * 16) | 0];
+      ctx.fillStyle = 'rgba(70,28,0,' + (0.5 * clamp((f - 1.4) / 1.5)).toFixed(3) + ')';
+      ctx.fillText(ch, (cx + 0.5) * g, (cy + 0.5) * g);
+    }
+    // faint scanlines
+    ctx.fillStyle = 'rgba(0,0,0,0.10)';
+    for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
+  }
+
+  // ---------- mode 2: dot matrix lava ----------
+  const LV = 7;
+  function drawDots(T, dt) {
+    updateBlobs(T);
+    const half = rows / 2, n = cols * rows;
+    const rise = Math.min(1, dt * 10), fall = Math.min(1, dt * 3);
+    for (let j = 0; j < rows; j++) {
+      const y = -(j + 0.5 - half) / half;
+      for (let i = 0; i < cols; i++) {
+        const x = (i + 0.5 - cols / 2) / half;
+        const tg = lavaBrightness(lava(x, y));
+        const k = j * cols + i, p = disp[k];
+        disp[k] = p + (tg - p) * (tg > p ? rise : fall);
+      }
+    }
+    const paths = [], glow = [];
+    for (let q = 0; q <= LV; q++) { paths.push(new Path2D()); glow.push(new Path2D()); }
+    for (let j = 0; j < rows; j++) {
+      const cy = oy + (j + 0.5) * cell;
+      for (let i = 0; i < cols; i++) {
+        const q = Math.round(clamp(disp[j * cols + i]) * LV);
+        const cx = ox + (i + 0.5) * cell;
+        const r = cell * (0.1 + 0.36 * (q / LV));
+        paths[q].moveTo(cx + r, cy); paths[q].arc(cx, cy, r, 0, TAU);
+        if (q >= 5) { const gr = r * 2.3; glow[q].moveTo(cx + gr, cy); glow[q].arc(cx, cy, gr, 0, TAU); }
+      }
+    }
+    for (let q = 5; q <= LV; q++) { ctx.fillStyle = 'rgba(254,170,0,' + (0.05 + 0.04 * (q - 5)) + ')'; ctx.fill(glow[q]); }
+    for (let q = 0; q <= LV; q++) {
+      ctx.fillStyle = 'rgba(254,207,0,' + (q === 0 ? 0.08 : 0.14 + 0.86 * (q / LV)) + ')';
+      ctx.fill(paths[q]);
+    }
+  }
+
+  // ---------- mode 3: circuit glow (with the ADC chip) ----------
+  const ADC = ['ADC'.split('').map(c => ({
+    A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+    D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
+    C: ['01110', '10001', '10000', '10000', '10000', '10001', '01110'],
+  }[c]))][0];
+  let chipFlash = 0;
+  function buildCircuit() {
+    const g = Math.max(14, Math.round(Math.min(W, H) / 38));
+    const gx = Math.floor(W / g), gy = Math.floor(H / g);
+    const offx = (W - gx * g) / 2, offy = (H - gy * g) / 2;
+    const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+    // chip geometry
+    const p = g * 0.72, cw = 25 * p, chh = 15 * p;
+    const ccx = [W * 0.5, W * 0.27, W * 0.73][S.chip] || W * 0.5, ccy = H * 0.5;
+    const chip = { x0: ccx - cw / 2, y0: ccy - chh / 2, x1: ccx + cw / 2, y1: ccy + chh / 2, p, cw, ch: chh };
+    const inChip = (x, y, pad) => x > chip.x0 - pad && x < chip.x1 + pad && y > chip.y0 - pad && y < chip.y1 + pad;
+    const crossesChip = pts => {
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6);
+        for (let k = 0; k <= n; k++) if (inChip(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, g * 1.2)) return true;
+      }
+      return false;
+    };
+    const mk = (px, chipTrace) => {
+      const cum = [0];
+      for (let i = 1; i < px.length; i++) cum.push(cum[i - 1] + Math.hypot(px[i][0] - px[i - 1][0], px[i][1] - px[i - 1][1]));
+      return { pts: px, cum, total: cum[cum.length - 1], chip: chipTrace, pulses: [] };
+    };
+    const traces = [];
+    for (let n = 0; n < 52; n++) {
+      let x = 1 + Math.floor(hash(n, 1) * (gx - 2)), y = 1 + Math.floor(hash(n, 2) * (gy - 2));
+      let d = Math.floor(hash(n, 3) * 8);
+      const pts = [[x, y]], steps = 6 + Math.floor(hash(n, 4) * 14);
+      for (let s2 = 0; s2 < steps; s2++) {
+        const turn = hash(n * 100 + s2, 5);
+        if (turn < 0.45) d = (d + (turn < 0.22 ? 1 : 7)) % 8;
+        const len = 2 + Math.floor(hash(n * 100 + s2, 6) * 6);
+        const nx = x + DIRS[d][0] * len, ny = y + DIRS[d][1] * len;
+        if (nx < 1 || ny < 1 || nx > gx - 1 || ny > gy - 1) { d = (d + 4) % 8; continue; }
+        x = nx; y = ny; pts.push([x, y]);
+      }
+      if (pts.length < 3) continue;
+      const px = pts.map(q => [offx + q[0] * g, offy + q[1] * g]);
+      if (crossesChip(px)) continue;
+      traces.push(mk(px, false));
+    }
+    // traces fed from the chip pins
+    const pinPitch = p * 1.6, pins = [];
+    for (let x = chip.x0 + p * 1.4; x < chip.x1 - p; x += pinPitch) { pins.push({ x, y: chip.y0, d: 6, ex: 0, ey: -1 }); pins.push({ x, y: chip.y1, d: 2, ex: 0, ey: 1 }); }
+    for (let y = chip.y0 + p * 1.8; y < chip.y1 - p; y += pinPitch) { pins.push({ x: chip.x0, y, d: 4, ex: -1, ey: 0 }); pins.push({ x: chip.x1, y, d: 0, ex: 1, ey: 0 }); }
+    pins.forEach((pin, n) => {
+      const tipx = pin.x + pin.ex * p * 0.8, tipy = pin.y + pin.ey * p * 0.8;
+      pin.tip = [tipx, tipy];
+      if (n % 2) return;
+      let x = tipx, y = tipy, d = pin.d;
+      const pts = [[x, y]], steps = 4 + Math.floor(hash(n, 71) * 8);
+      for (let s2 = 0; s2 < steps; s2++) {
+        const turn = hash(n * 50 + s2, 72);
+        if (s2 > 0 && turn < 0.5) d = (d + (turn < 0.25 ? 1 : 7)) % 8;
+        const len = (2 + Math.floor(hash(n * 50 + s2, 73) * 5)) * g;
+        const nx = x + DIRS[d][0] * len, ny = y + DIRS[d][1] * len;
+        if (nx < g || ny < g || nx > W - g || ny > H - g || inChip(nx, ny, g * 0.6)) continue;
+        x = nx; y = ny; pts.push([x, y]);
+      }
+      if (pts.length < 3) return;
+      pts.reverse();                       // far end first, so pulses run in to the chip
+      traces.push(mk(pts, true));
+    });
+    traces.forEach((t, n) => {
+      const np = 1 + Math.floor(hash(n, 9) * 2);
+      for (let q = 0; q < np; q++) t.pulses.push({ s: hash(n, 10 + q) * t.total, sp: 70 + hash(n, 20 + q) * 150 });
+    });
+
+    // static layer
+    circStatic = document.createElement('canvas');
+    circStatic.width = Math.round(W * DPR); circStatic.height = Math.round(H * DPR);
+    const c = circStatic.getContext('2d'); c.scale(DPR, DPR);
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    traces.forEach(t => {
+      c.beginPath(); t.pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]));
+      c.strokeStyle = 'rgba(254,170,0,0.05)'; c.lineWidth = 7; c.stroke();
+      c.strokeStyle = t.chip ? 'rgba(254,207,0,0.30)' : 'rgba(254,207,0,0.20)'; c.lineWidth = t.chip ? 2.4 : 2; c.stroke();
+      t.pts.forEach((q, i) => { if (i && i < t.pts.length - 1) { c.fillStyle = 'rgba(254,207,0,0.25)'; c.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3); } });
+      const ends = t.chip ? [t.pts[0]] : [t.pts[0], t.pts[t.pts.length - 1]];
+      ends.forEach(q => {
+        c.beginPath(); c.arc(q[0], q[1], 5, 0, TAU); c.fillStyle = '#000'; c.fill();
+        c.strokeStyle = 'rgba(254,207,0,0.45)'; c.lineWidth = 1.5; c.stroke();
+      });
+    });
+    for (let k = 0; k < 7; k++) {
+      const w = g * (4 + Math.floor(hash(k, 40) * 3)), h = g * (3 + Math.floor(hash(k, 41) * 2));
+      const x = offx + Math.floor(hash(k, 42) * (gx - 8)) * g + g, y = offy + Math.floor(hash(k, 43) * (gy - 6)) * g + g;
+      if (x < chip.x1 + g * 2 && x + w > chip.x0 - g * 2 && y < chip.y1 + g * 2 && y + h > chip.y0 - g * 2) continue;
+      c.fillStyle = 'rgba(0,0,0,0.85)'; c.fillRect(x, y, w, h);
+      c.strokeStyle = 'rgba(254,207,0,0.30)'; c.lineWidth = 1.5; c.strokeRect(x, y, w, h);
+      c.fillStyle = 'rgba(254,207,0,0.30)';
+      for (let q = g * 0.6; q < w - 4; q += g * 0.6) { c.fillRect(x + q, y - 5, 2, 5); c.fillRect(x + q, y + h, 2, 5); }
+      for (let q = g * 0.6; q < h - 4; q += g * 0.6) { c.fillRect(x - 5, y + q, 5, 2); c.fillRect(x + w, y + q, 5, 2); }
+    }
+    // the ADC chip
+    const rr = Math.max(6, p * 0.5);
+    c.beginPath(); c.roundRect(chip.x0, chip.y0, cw, chh, rr);
+    c.fillStyle = '#060500'; c.fill();
+    c.strokeStyle = 'rgba(254,207,0,0.55)'; c.lineWidth = 2.5; c.stroke();
+    c.beginPath(); c.roundRect(chip.x0 + p * 0.7, chip.y0 + p * 0.7, cw - p * 1.4, chh - p * 1.4, rr * 0.6);
+    c.strokeStyle = 'rgba(254,207,0,0.14)'; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = 'rgba(254,207,0,0.45)';
+    pins.forEach(pin => {
+      const horiz = pin.ex !== 0, wd = horiz ? p * 0.8 : p * 0.5, ht = horiz ? p * 0.5 : p * 0.8;
+      c.fillRect(pin.x + (pin.ex > 0 ? 0 : pin.ex < 0 ? -wd : -wd / 2), pin.y + (pin.ey > 0 ? 0 : pin.ey < 0 ? -ht : -ht / 2), wd, ht);
+    });
+    c.beginPath(); c.arc(chip.x0 + p * 1.5, chip.y0 + p * 1.5, p * 0.28, 0, TAU); c.fillStyle = 'rgba(254,207,0,0.4)'; c.fill();
+    c.font = Math.round(p * 0.95) + 'px "Courier New", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = 'rgba(254,207,0,0.5)';
+    const label = 'ANT DAVIS CYBER', adv = p * 0.9, lx = ccx - adv * (label.length - 1) / 2;
+    for (let i = 0; i < label.length; i++) c.fillText(label[i], lx + i * adv, chip.y1 - p * 2.6);
+
+    circ = {
+      traces, chip,
+      glowNodes: Array.from({ length: 5 }, (_, k) => ({ x: hash(k, 60) * W, y: hash(k, 61) * H, r: 220 + hash(k, 62) * 200, ph: hash(k, 63) * TAU })),
+    };
+  }
+  function pt(t, s) {
+    let i = 1; while (i < t.cum.length - 1 && t.cum[i] < s) i++;
+    const a = t.pts[i - 1], b = t.pts[i], seg = t.cum[i] - t.cum[i - 1] || 1, u = clamp((s - t.cum[i - 1]) / seg);
+    return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+  }
+  function strokeRange(t, a, b) {
+    a = Math.max(a, 0); b = Math.min(b, t.total); if (b <= a) return;
+    ctx.beginPath(); const p0 = pt(t, a); ctx.moveTo(p0[0], p0[1]);
+    for (let i = 1; i < t.pts.length; i++) if (t.cum[i] > a && t.cum[i] < b) ctx.lineTo(t.pts[i][0], t.pts[i][1]);
+    const p1 = pt(t, b); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+  }
+  function drawCircuit(T, dt) {
+    ctx.drawImage(circStatic, 0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    circ.glowNodes.forEach(n => {
+      const a = (0.05 + 0.035 * Math.sin(T * 0.25 + n.ph)) * (1 + S.lvl);
+      const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
+      g.addColorStop(0, 'rgba(254,170,0,' + a + ')'); g.addColorStop(1, 'rgba(254,170,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(n.x - n.r, n.y - n.r, n.r * 2, n.r * 2);
+    });
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const L = 170, spd = 1 + S.lvl * 2.2;
+    chipFlash = Math.max(0, chipFlash - dt * 1.1);
+    circ.traces.forEach(t => t.pulses.forEach(p => {
+      const prev = p.s;
+      p.s += p.sp * dt * spd;
+      if (t.chip && prev < t.total && p.s >= t.total) chipFlash = Math.min(1, chipFlash + 0.28);
+      if (p.s > t.total + L) p.s = -Math.random() * 200;
+      for (let k = 0; k < 4; k++) {
+        const a1 = p.s - k * L / 4, a0 = a1 - L / 4, al = (1 - k / 4);
+        ctx.strokeStyle = 'rgba(254,170,0,' + (0.10 * al) + ')'; ctx.lineWidth = 9; strokeRange(t, a0, a1);
+        ctx.strokeStyle = 'rgba(254,207,0,' + (0.85 * al * al) + ')'; ctx.lineWidth = 2.4; strokeRange(t, a0, a1);
+      }
+      if (p.s > 0 && p.s < t.total) {
+        const h = pt(t, p.s);
+        ctx.fillStyle = 'rgba(255,240,150,0.95)'; ctx.beginPath(); ctx.arc(h[0], h[1], 3, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(254,190,0,0.18)'; ctx.beginPath(); ctx.arc(h[0], h[1], 12, 0, TAU); ctx.fill();
+      }
+    }));
+    // ADC lettering, lit in dots, flares when a pulse lands on the chip
+    const ch = circ.chip, p = ch.p, flash = chipFlash;
+    const bg = ctx.createRadialGradient((ch.x0 + ch.x1) / 2, (ch.y0 + ch.y1) / 2, 0, (ch.x0 + ch.x1) / 2, (ch.y0 + ch.y1) / 2, ch.cw * 0.75);
+    bg.addColorStop(0, 'rgba(254,170,0,' + (0.07 + 0.10 * flash) + ')'); bg.addColorStop(1, 'rgba(254,170,0,0)');
+    ctx.fillStyle = bg; ctx.fillRect(ch.x0 - ch.cw * 0.5, ch.y0 - ch.cw * 0.5, ch.cw * 2, ch.ch + ch.cw);
+    if (flash > 0.02) {
+      ctx.strokeStyle = 'rgba(254,207,0,' + (0.35 * flash) + ')'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(ch.x0, ch.y0, ch.cw, ch.ch, Math.max(6, p * 0.5)); ctx.stroke();
+    }
+    const lx = ch.x0 + (ch.cw - 17 * p) / 2, ly = ch.y0 + 2.6 * p;
+    ADC.forEach((glyph, gi) => {
+      for (let r = 0; r < 7; r++) for (let q = 0; q < 5; q++) {
+        if (glyph[r][q] !== '1') continue;
+        const x = lx + (gi * 6 + q) * p + p / 2, y = ly + r * p + p / 2;
+        const a = clamp(0.78 + 0.18 * Math.sin(T * 1.1 + q * 0.5 + r * 0.3 + gi) + 0.25 * flash);
+        ctx.fillStyle = 'rgba(254,170,0,' + (0.10 + 0.12 * flash) + ')'; ctx.beginPath(); ctx.arc(x, y, p * 0.95, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(254,207,0,' + a + ')'; ctx.beginPath(); ctx.arc(x, y, p * 0.36, 0, TAU); ctx.fill();
+      }
+    });
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // ---------- mode 4: data thermals ----------
+  const LUT = (() => {
+    const stops = [[0, 0, 0, 0], [0.12, 38, 14, 0], [0.35, 120, 55, 0], [0.6, 210, 130, 0], [0.8, 254, 207, 0], [1, 255, 242, 160]];
+    const out = new Uint8ClampedArray(256 * 3);
+    for (let i = 0; i < 256; i++) {
+      const v = i / 255; let k = 1; while (k < stops.length - 1 && stops[k][0] < v) k++;
+      const a = stops[k - 1], b = stops[k], u = clamp((v - a[0]) / (b[0] - a[0]));
+      for (let c = 0; c < 3; c++) out[i * 3 + c] = a[c + 1] + (b[c + 1] - a[c + 1]) * u;
+    }
+    return out;
+  })();
+  const NS = 6;
+  let peak = { x: 0, y: 0, v: 0 };
+  function drawThermal(T) {
+    const sx = [], sy = [], ss = [], sa = [];
+    for (let k = 0; k < NS; k++) {
+      sx.push(Math.sin(T * (0.05 + 0.05 * hash(k, 1)) + hash(k, 2) * TAU) * asp * 0.75);
+      sy.push(Math.sin(T * (0.04 + 0.05 * hash(k, 3)) + hash(k, 4) * TAU) * 0.75);
+      ss.push((0.2 + 0.16 * hash(k, 5)) * (1 + S.lvl * 0.3));
+      sa.push(0.55 + 0.5 * hash(k, 6) + S.lvl * 0.25);
+    }
+    const d = lowImg.data; let best = -1, bpx = 0, bpy = 0;
+    for (let py = 0; py < lh; py++) {
+      const y = 1 - (py + 0.5) / lh * 2;
+      for (let px = 0; px < lw; px++) {
+        const x = ((px + 0.5) / lw * 2 - 1) * asp;
+        let f = 0;
+        for (let k = 0; k < NS; k++) { const dx = x - sx[k], dy = y - sy[k]; f += sa[k] * Math.exp(-(dx * dx + dy * dy) / (2 * ss[k] * ss[k])); }
+        if (f > best) { best = f; bpx = px; bpy = py; }
+        let v = f * 0.8;
+        const lv = f * 9, fr = lv - Math.floor(lv);
+        if (f > 0.12 && fr < 0.07) v += 0.12;
+        const idx = Math.round(clamp(v) * 255) * 3, o = (py * lw + px) * 4;
+        d[o] = LUT[idx]; d[o + 1] = LUT[idx + 1]; d[o + 2] = LUT[idx + 2]; d[o + 3] = 255;
+      }
+    }
+    lowCtx.putImageData(lowImg, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(low, 0, 0, W, H);
+    // faint grid
+    ctx.fillStyle = 'rgba(254,207,0,0.05)';
+    const gs = W / 16;
+    for (let x = 0; x < W; x += gs) ctx.fillRect(Math.round(x), 0, 1, H);
+    for (let y = 0; y < H; y += gs) ctx.fillRect(0, Math.round(y), W, 1);
+    // tracking reticle on the hottest spot
+    const tx = (bpx + 0.5) / lw * W, ty = (bpy + 0.5) / lh * H;
+    peak.x += (tx - peak.x) * 0.04; peak.y += (ty - peak.y) * 0.04; peak.v += (best - peak.v) * 0.05;
+    const r = Math.max(34, H * 0.05);
+    ctx.strokeStyle = 'rgba(255,240,150,0.85)'; ctx.lineWidth = 2;
+    const c = r * 0.45;
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx2, sy2]) => {
+      ctx.beginPath(); ctx.moveTo(peak.x + sx2 * r, peak.y + sy2 * (r - c)); ctx.lineTo(peak.x + sx2 * r, peak.y + sy2 * r); ctx.lineTo(peak.x + sx2 * (r - c), peak.y + sy2 * r); ctx.stroke();
+    });
+    ctx.font = Math.round(r * 0.34) + 'px "Courier New", monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillStyle = 'rgba(255,240,150,0.9)';
+    ctx.fillText('PEAK ' + (30 + peak.v * 9).toFixed(1) + 'C', peak.x + r + 8, peak.y - r);
+  }
+
+  // ---------- microphone ----------
+  let ac = null, an = null, micBuf = null, micStream = null;
+  async function toggleMic() {
+    if (S.mic) {
+      S.mic = false; S.lvl = 0;
+      if (micStream) micStream.getTracks().forEach(t => t.stop());
+      if (ac) ac.close(); ac = an = micStream = null; return;
+    }
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      const src = ac.createMediaStreamSource(micStream);
+      an = ac.createAnalyser(); an.fftSize = 512; src.connect(an);
+      micBuf = new Float32Array(an.fftSize); S.mic = true; S.micErr = false;
+    } catch (e) { S.micErr = true; }
+    showHint(5);
+  }
+  function updateMic() {
+    if (!S.mic || !an) return;
+    an.getFloatTimeDomainData(micBuf);
+    let s = 0; for (let i = 0; i < micBuf.length; i++) s += micBuf[i] * micBuf[i];
+    const tg = clamp((Math.sqrt(s / micBuf.length) - 0.012) * 9);
+    S.lvl += (tg - S.lvl) * (tg > S.lvl ? 0.25 : 0.03);
+  }
+
+  // ---------- main loop ----------
+  let last = performance.now() / 1000;
+  function switchTo(m) {
+    if (S.lock) { showHint(4); return; }
+    m = ((m % MODES.length) + MODES.length) % MODES.length;
+    if (m === S.mode && fadeDir === 0) return;
+    pending = m; fadeDir = -1; modeAt = performance.now() / 1000; showHint(5);
+  }
+  function showHint(sec) { hintUntil = performance.now() / 1000 + sec; document.body.classList.remove('idle'); }
+
+  function frame() {
+    const now = performance.now() / 1000;
+    const dt = Math.min(0.1, now - last); last = now;
+    updateMic();
+    S.T += dt * (1 + S.lvl * 0.9) * 0.9;
+    if (fadeDir !== 0) {
+      fade += fadeDir * dt / 0.7;
+      if (fadeDir < 0 && fade <= 0) { fade = 0; S.mode = pending; fadeDir = 1; savePrefs(); }
+      else if (fadeDir > 0 && fade >= 1) { fade = 1; fadeDir = 0; }
+    }
+    if (S.auto && !S.lock && fadeDir === 0 && now - modeAt > 100) switchTo(S.mode + 1);
+
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    if (S.mode === 0) drawLamp(S.T);
+    else if (S.mode === 1) drawDots(S.T, dt);
+    else if (S.mode === 2) drawCircuit(S.T, dt);
+    else drawThermal(S.T);
+
+    // film grain dither, keeps blacks pure but breaks up banding in video
+    const pat = ctx.createPattern(noise, 'repeat');
+    ctx.save();
+    ctx.translate(Math.floor(Math.random() * 160), Math.floor(Math.random() * 160));
+    ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.09; ctx.fillStyle = pat;
+    ctx.fillRect(-160, -160, W + 320, H + 320);
+    ctx.restore();
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+
+    // brightness and mode fades
+    ctx.fillStyle = 'rgba(0,0,0,' + clamp(1 - S.bright * fade) + ')';
+    ctx.fillRect(0, 0, W, H);
+
+    const show = now < hintUntil;
+    if (show) {
+      hintEl.textContent = String(S.mode + 1).padStart(2, '0') + '  ' + MODES[S.mode] +
+        '  ' + (S.lock ? '[LOCKED, L to unlock]' : '') +
+        '\nbrightness ' + Math.round(S.bright * 100) + '%   auto ' + (S.auto ? 'on' : 'off') +
+        '   mic ' + (S.micErr ? 'blocked' : S.mic ? 'on' : 'off') +
+        '\n1-4 mode   space next   l lock   c chip spot (' + CHIPS[S.chip] + ')   a auto   up down dim   m mic   f fullscreen';
+    }
+    hintEl.classList.toggle('show', show);
+    if (!show) document.body.classList.add('idle');
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- input ----------
+  window.addEventListener('keydown', e => {
+    if (e.key >= '1' && e.key <= '4') switchTo(Number(e.key) - 1);
+    else if (e.code === 'Space' || e.key === 'ArrowRight') { switchTo(S.mode + 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft') switchTo(S.mode - 1);
+    else if (e.key === 'ArrowUp' || e.key === '+' || e.key === '=') { S.bright = clamp(S.bright + 0.1, 0.1, 1); savePrefs(); showHint(3); e.preventDefault(); }
+    else if (e.key === 'ArrowDown' || e.key === '-') { S.bright = clamp(S.bright - 0.1, 0.1, 1); savePrefs(); showHint(3); e.preventDefault(); }
+    else if (e.key === 'l' || e.key === 'L') { S.lock = !S.lock; if (S.lock) S.auto = false; savePrefs(); showHint(4); }
+    else if (e.key === 'c' || e.key === 'C') { S.chip = (S.chip + 1) % 3; buildCircuit(); savePrefs(); showHint(4); }
+    else if (e.key === 'a' || e.key === 'A') { if (S.lock) { showHint(4); return; } S.auto = !S.auto; modeAt = performance.now() / 1000; showHint(4); }
+    else if (e.key === 'm' || e.key === 'M') toggleMic();
+    else if (e.key === 'f' || e.key === 'F') toggleFS();
+    else showHint(4);
+  });
+  window.addEventListener('mousemove', () => showHint(3));
+  window.addEventListener('dblclick', toggleFS);
+  function toggleFS() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  }
+  async function keepAwake() { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {} }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
+  window.addEventListener('click', keepAwake);
+  keepAwake();
+
+  makeNoise();
+  resize();
+  showHint(7);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
