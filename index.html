@@ -1,557 +1,357 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Yellow Lava Ambient Backdrop</title>
-<meta name="robots" content="noindex, nofollow">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16181D">
+<title>ISAW News</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxNjE4MUQiLz48dGV4dCB4PSIzMiIgeT0iNDciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCdUaW1lcyBOZXcgUm9tYW4nLHNlcmlmIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjQ0IiBmaWxsPSIjRkZEMTAwIj5JPC90ZXh0PjxyZWN0IHg9IjE0IiB5PSI1MiIgd2lkdGg9IjM2IiBoZWlnaHQ9IjQiIHJ4PSIyIiBmaWxsPSIjRkZEMTAwIi8+PC9zdmc+">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB0UlEQVR4nOyXu0scURTGv3N3ZrIazW4SHDYhZvMPmEcTXFKlCCYpRbDygViInY21tQj+AyIK2tooaC8LYqHrCxQsLER0V2Rdn+PqHs9VVyxEmHWdQdlfM/fOKb5v7tyZcz8DdwgLVrCii5lqCfwdRDaKAXOSQQkinjk7PexPC/kS5QdVVZ/+QdEAET7iCWHGFnLcnkptTt4asO3qOihMwUP4gv9rExQKfX5rBXlFnvwDPESvhHPCNcoMXrR4La7Rr9oq42aDoGrhE1pbyc70z4BoG3KJwjcoasBnXBv48/MEsa/OvbW5NQsT0+Vwg2sDhsGIRs4Rq3HwPpy7urd/QIgvBrG0bsItZEeqGQUw3JPC39jp1Ti+8Ar13YX9tZ/fHigZKBkoGSgZeHEGXPeCjvoDdDZkYL/L6WPVLam0wtB4BfpGQnBDwc2oWCgwduAXom0wcYJAdffVx3qT+PXNwWN4qFVrbYUcEvAL0aZwJPLFZHNeNlQYHiLBJJ2l7A+V3t7eIOY2eIwc5lq1dkBPjo4yq+Vlb2blu/otK1GJJ+QmnDbuJjcn9DyQLxwfZ9YtUw0GDOtM4rkj8bxSDL1GMbiO53EJIqNZ57Bpby+5nC9dAgAA///rZbQOAAAABklEQVQDAK/cn6eZkg73AAAAAElFTkSuQmCC">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<meta name="description" content="A live wire of cyber security and scam news, newest first.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
-  canvas { display: block; width: 100vw; height: 100vh; background: #000; }
-  #hint {
-    position: fixed; left: 28px; bottom: 22px;
-    font: 14px/1.7 "Courier New", Courier, monospace; letter-spacing: 0.12em;
-    color: rgba(254,207,0,0.85); text-transform: uppercase;
-    opacity: 0; transition: opacity 0.8s; pointer-events: none; white-space: pre;
+  :root{
+    --paper:#F6F6F3; --card:#FFFFFF; --ink:#16181D; --mute:#6B7178; --faint:#9AA0A6;
+    --line:#E4E5E0; --line2:#EFEFEA; --gold:#FFD100; --goldink:#14181F;
+    --r:8px; --col:780px;
+    --serif:"Newsreader",Georgia,serif; --sans:"Hanken Grotesk",system-ui,sans-serif;
   }
-  #hint.show { opacity: 1; }
-  body.idle { cursor: none; }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  a{color:inherit}
+
+  header.mast{background:#16181D;color:#fff}
+  .mast-in{max-width:var(--col);margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 20px 16px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+  .brand{font-family:var(--serif);font-weight:600;font-size:26px;letter-spacing:-.01em;line-height:1}
+  .brand em{font-style:italic;color:var(--gold)}
+  .right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .links{display:flex;gap:8px}
+  .signin{font-size:13px;font-weight:600;color:#fff;border:1px solid #4A505A;padding:3px 11px;border-radius:999px;text-decoration:none}
+  .tvlink{font-size:13px;font-weight:600;color:var(--ink);background:var(--gold);padding:4px 11px;border-radius:999px;text-decoration:none}
+  .dateline{font-size:12px;color:#AEB4BB;letter-spacing:.08em;text-transform:uppercase;padding-bottom:3px;text-align:right}
+
+  main{max-width:var(--col);margin:0 auto;padding:0 20px 64px}
+  .tools{display:flex;gap:10px;align-items:center;padding:16px 0 4px}
+  .tools input{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:11px 16px;font:inherit;font-size:15px;color:inherit}
+  .tools input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(22,24,29,.08)}
+  .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;flex:none}
+  .seg button{font-size:13px;font-weight:700;padding:6px 13px;border-radius:999px;color:var(--mute)}
+  .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+  .count{font-size:13px;color:var(--mute);white-space:nowrap}
+  .filters{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px 0 4px}
+  .empty{padding:64px 20px;text-align:center;color:var(--mute)}
+  .empty b{display:block;font-family:var(--serif);font-size:20px;color:var(--ink);margin-bottom:6px;font-weight:500}
+
+  .story{border-bottom:1px solid var(--line);padding:18px 0}
+  .story .row{display:flex;gap:14px;align-items:flex-start}
+  .story .body{flex:1;min-width:0}
+  .story .side{flex:none}
+  .story .top{display:flex;align-items:center;gap:10px;margin-bottom:7px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+  .story .top .src{font-weight:600;color:var(--ink)}
+  .ha{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:15px;color:var(--mute)}
+  .ha .dot{width:11px;height:11px;border-radius:50%;background:var(--line)}
+  .ha.h5 .dot,.ha.h4 .dot{background:var(--gold);box-shadow:0 0 0 3px rgba(255,209,0,.25)}
+  .ha.h5,.ha.h4{color:var(--ink)}
+  .ha.h3 .dot{background:var(--faint)}
+  .type-tag{font-size:12px;font-weight:600;color:var(--ink);background:var(--line2);padding:2px 8px;border-radius:5px;text-transform:capitalize}
+  .story h3{margin:0;font-family:var(--serif);font-weight:500;font-size:21px;line-height:1.25;letter-spacing:-.005em}
+  .story .note{margin-top:6px;color:var(--mute);font-size:15px}
+  .story .drawer{max-height:0;overflow:hidden;transition:max-height .22s ease}
+  .story.open .drawer{max-height:1400px}
+  .more{font-size:12px;font-weight:600;color:var(--ink);background:var(--line2);padding:1px 9px;border-radius:999px;border:0;cursor:pointer}
+  .more:after{content:" ▾"} .story.open .more:after{content:" ▴"}
+  @media (max-width:520px){.story .row{flex-direction:column}.story .side .btn{width:100%}}
+  .also{margin-top:16px;padding-top:12px;border-top:1px solid var(--line2)}
+  .alsoh{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
+  .also a{display:block;font-size:14px;color:var(--ink);padding:5px 0;text-decoration:none;line-height:1.35}
+  .also a:hover{text-decoration:underline}
+  @media (prefers-reduced-motion:reduce){.story .drawer{transition:none}}
+  .btn{border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:8px 14px;font-weight:600;font-size:14px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--mute)}
+  .btn:active{transform:translateY(1px)}
+  .foot{padding:28px 0 0;font-size:13px;color:var(--faint)}
+  .load{padding:48px 0;text-align:center;color:var(--mute)}
+  :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+  /* Digital time stamp on the left of each story, and the wide view */
+  .time{flex:none;width:66px;text-align:center;padding-top:1px}
+  .time b{display:block;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;font-size:16px;font-weight:700;letter-spacing:.05em;line-height:1;color:var(--gold);background:#16181D;border:1px solid #2A2E36;border-radius:6px;padding:6px 0}
+  .time span{display:block;font-size:11px;color:var(--mute);margin-top:5px;line-height:1.25}
+  @media (max-width:520px){.time{width:auto;display:flex;align-items:center;gap:8px;text-align:left}.time b{padding:4px 8px;font-size:14px}.time span{margin:0;font-size:12px}}
+  .widebtn{display:none;margin:0 0 10px 8px;vertical-align:top;font-size:13px;font-weight:700;color:var(--mute);border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px}
+  .widebtn[aria-pressed=true]{background:var(--ink);color:#fff}
+  @media (min-width:900px){.widebtn{display:inline-block}}
+  html.wide{--col:1240px}
+
+  /* Dark theme, used by embeds: ?theme=dark or ?theme=auto */
+  html[data-theme=dark]{--paper:#16181D;--card:#20242B;--ink:#F2F2EE;--mute:#A4AAB1;--faint:#7C838B;--line:#323741;--line2:#2A2E36}
+  html[data-theme=dark] .seg button[aria-pressed=true]{color:#16181D}
+  html[data-theme=dark] .tools input:focus{box-shadow:0 0 0 3px rgba(242,242,238,.12)}
+
+  /* Embed mode: ?embed=1 */
+  .ebar{display:none}
+  html.embed header.mast{display:none}
+  html.embed .ebar{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 14px 10px;border-bottom:2px solid var(--ink)}
+  html.embed .ebar .brand{font-size:20px}
+  html.embed.nohead .ebar{display:none}
+  html.embed .ebar a{font-size:13px;font-weight:600;color:var(--mute);text-decoration:none}
+  html.embed .ebar a:hover{color:var(--ink);text-decoration:underline}
+  html.embed main{padding:0 14px 8px;max-width:none}
+  html.embed .tools{padding:12px 0 2px}
+  html.embed.nocontrols .tools,html.embed.nocontrols .filters{display:none}
+  html.embed .filters{padding:6px 0 2px}
+  html.embed .widebtn{display:none !important}
+  html.embed .story{padding:14px 0}
+  html.embed .story h3{font-size:19px}
+  html.embed .story:last-child{border-bottom:0}
+  html.embed .foot{padding:14px 0 0;font-size:12px}
+  html.embed .foot a{font-weight:600;text-decoration:none}
+  html.embed.nocredit .foot{display:none}
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-<div id="hint"></div>
+<div class="ebar"><div class="brand">ISAW <em>News</em></div><a id="fullwire" href="./" target="_blank" rel="noopener">Open the full wire ↗</a></div>
+<header class="mast"><div class="mast-in">
+  <div class="brand">ISAW <em>News</em></div>
+  <div class="right"><div class="links"><a class="signin" href="desk.html">Sign in</a><a class="tvlink" href="tv.html">TV view</a></div><div class="dateline" id="dateline"></div></div>
+</div></header>
+<main>
+  <div class="tools">
+    <input type="search" id="q" placeholder="Search the wire…" aria-label="Search the wire">
+    <div class="seg" id="region" role="group" aria-label="Region"><button data-r="all" aria-pressed="true">All</button><button data-r="uk" aria-pressed="false">UK</button><button data-r="us" aria-pressed="false">US</button></div>
+    <span class="count" id="count"></span>
+    <button class="widebtn" id="wideBtn" type="button" aria-pressed="false" title="Use more of the screen width" style="margin:0">Wide</button>
+  </div>
+  <div class="filters" id="filters">
+    <div class="seg" id="kind" role="group" aria-label="Type of story"><button data-k="all" aria-pressed="true">All</button><button data-k="breaches" aria-pressed="false">Breaches</button><button data-k="news" aria-pressed="false">News</button></div>
+    <div class="seg" id="stars" role="group" aria-label="Minimum rating"><button data-s="0" aria-pressed="true">All stars</button><button data-s="3" aria-pressed="false">3+ ★</button><button data-s="4" aria-pressed="false">4+ ★</button><button data-s="5" aria-pressed="false">5 ★</button></div>
+  </div>
+  <div id="list"><div class="load">Loading the wire…</div></div>
+  <div class="foot" id="foot">Headlines link to the original publishers. Newest first, updated every few minutes. <a href="embed.html">Embed this on your site</a></div>
+</main>
+
 <script>
-(() => {
-  const cv = document.getElementById('c');
-  const ctx = cv.getContext('2d');
-  const hintEl = document.getElementById('hint');
-  const TAU = Math.PI * 2;
-  if (!CanvasRenderingContext2D.prototype.roundRect) {
-    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
-  }
-  const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
-  const smooth = v => { v = clamp(v); return v * v * (3 - 2 * v); };
-  function hash(a, b) {
-    let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    h ^= h >>> 16;
-    return (h >>> 0) / 4294967295;
-  }
-
-  const MODES = ['Cyber lava lamp', 'Dot matrix lava', 'Circuit glow', 'Data thermals'];
-  const S = { mode: 2, bright: 0.8, auto: false, lock: false, chip: 0, lvl: 0, T: 0, mic: false, micErr: false };
-  const CHIPS = ['centre', 'left', 'right'];
-  (function loadPrefs() {
-    const q = {}, names = { lamp: 0, dots: 1, circuit: 2, thermal: 3 }, chips = { centre: 0, center: 0, left: 1, right: 2 };
-    try { new URLSearchParams(location.search).forEach((v, k) => { q[k] = v; }); } catch (e) {}
-    let st = {}; try { st = JSON.parse(localStorage.getItem('ycl') || '{}'); } catch (e) {}
-    const pick = (qv, sv, map, max) => {
-      const v = qv !== undefined ? qv : sv; if (v === undefined) return undefined;
-      const n = map && map[v] !== undefined ? map[v] : Number(v);
-      return Number.isInteger(n) && n >= 0 && n <= max ? n : undefined;
-    };
-    const m = q.mode !== undefined && !(q.mode in names) ? pick(String(Number(q.mode) - 1), undefined, null, 3) : pick(q.mode, st.mode, names, 3);
-    if (m !== undefined) S.mode = m;
-    const c = pick(q.chip, st.chip, chips, 2); if (c !== undefined) S.chip = c;
-    const lk = q.lock !== undefined ? !(q.lock === '0' || q.lock === 'false') : st.lock;
-    if (lk !== undefined) S.lock = !!lk;
-    const b = q.bright !== undefined ? Number(q.bright) / 100 : st.bright;
-    if (b && b >= 0.1 && b <= 1) S.bright = b;
-  })();
-  function savePrefs() {
-    try { localStorage.setItem('ycl', JSON.stringify({ mode: S.mode, lock: S.lock, bright: S.bright, chip: S.chip })); } catch (e) {}
-  }
-  let W = 0, H = 0, DPR = 1, asp = 1;
-  let fade = 1, fadeDir = 0, pending = 2, modeAt = 0;
-  let hintUntil = 0;
-
-  // ---------- sizing ----------
-  let low, lowCtx, lowImg, lw, lh;
-  let cell, cols, rows, ox, oy, disp;
-  let circ = null, circStatic = null;
-  let noise;
-
-  function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth; H = window.innerHeight; asp = W / H;
-    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    lw = 220; lh = Math.max(2, Math.round(lw * H / W));
-    low = document.createElement('canvas'); low.width = lw; low.height = lh;
-    lowCtx = low.getContext('2d'); lowImg = lowCtx.createImageData(lw, lh);
-    cell = Math.max(8, Math.round(Math.min(W, H) / 72));
-    cols = Math.floor(W / cell); rows = Math.floor(H / cell);
-    ox = (W - cols * cell) / 2; oy = (H - rows * cell) / 2;
-    disp = new Float32Array(cols * rows);
-    buildCircuit();
-  }
-  window.addEventListener('resize', resize);
-
-  function makeNoise() {
-    noise = document.createElement('canvas'); noise.width = noise.height = 160;
-    const n = noise.getContext('2d'), img = n.createImageData(160, 160);
-    for (let i = 0; i < img.data.length; i += 4) {
-      const v = Math.random() * 255;
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255;
-    }
-    n.putImageData(img, 0, 0);
-  }
-
-  // ---------- lava field ----------
-  const NB = 8, bx = new Float32Array(NB), by = new Float32Array(NB), br = new Float32Array(NB);
-  function updateBlobs(T) {
-    const boost = 1 + S.lvl * 0.35;
-    for (let k = 0; k < NB; k++) {
-      const r = 0.15 + 0.13 * hash(k, 1);
-      const cx = (hash(k, 8) * 2 - 1) * asp * 0.75;
-      const ax = 0.12 + 0.3 * hash(k, 2), ay = 0.5 + 0.4 * hash(k, 3);
-      const sx = 0.05 + 0.06 * hash(k, 4), sy = 0.035 + 0.05 * hash(k, 5);
-      bx[k] = cx + ax * Math.sin(T * sx + hash(k, 6) * TAU);
-      by[k] = ay * Math.sin(T * sy + hash(k, 7) * TAU) * 1.05;
-      br[k] = r * boost;
-    }
-  }
-  function lava(x, y) {
-    let f = 0;
-    for (let k = 0; k < NB; k++) {
-      const dx = x - bx[k], dy = y - by[k];
-      f += br[k] * br[k] / (dx * dx + dy * dy + 0.003);
-    }
-    f += Math.exp(-(y + 1.15) * 3.2) * 0.6 + Math.exp((y - 1.2) * 3.2) * 0.15;
-    return f;
-  }
-  function lavaBrightness(f) {
-    const body = smooth((f - 0.85) / 0.5);
-    const core = clamp((f - 1) / 3);
-    let halo = clamp(f * 0.35); halo = halo * halo * 0.5;
-    return Math.max(halo, body * (0.55 + 0.45 * core));
-  }
-
-  // ---------- mode 1: cyber lava lamp ----------
-  const HEX = '0123456789ABCDEF';
-  function drawLamp(T) {
-    updateBlobs(T);
-    const d = lowImg.data;
-    for (let py = 0; py < lh; py++) {
-      const y = 1 - (py + 0.5) / lh * 2;
-      for (let px = 0; px < lw; px++) {
-        const x = ((px + 0.5) / lw * 2 - 1) * asp;
-        const i = lavaBrightness(lava(x, y));
-        const o = (py * lw + px) * 4;
-        d[o] = 254 * i;
-        d[o + 1] = 207 * Math.pow(i, 1.35);
-        d[o + 2] = i > 0.9 ? 110 * (i - 0.9) * 10 : 0;
-        d[o + 3] = 255;
-      }
-    }
-    lowCtx.putImageData(lowImg, 0, 0);
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(low, 0, 0, W, H);
-    // data drifting inside the wax
-    const g = Math.max(18, Math.round(H / 30));
-    ctx.font = (g * 0.62) + 'px "Courier New", monospace';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const slice = Math.floor(T * 0.35);
-    for (let cy = 0; cy * g < H; cy++) for (let cx = 0; cx * g < W; cx++) {
-      const x = ((cx + 0.5) * g / W * 2 - 1) * asp, y = 1 - (cy + 0.5) * g / H * 2;
-      const f = lava(x, y);
-      if (f < 1.5) continue;
-      const ch = HEX[(hash(cx * 7 + slice * (hash(cx, cy) > 0.7 ? 1 : 0), cy) * 16) | 0];
-      ctx.fillStyle = 'rgba(70,28,0,' + (0.5 * clamp((f - 1.4) / 1.5)).toFixed(3) + ')';
-      ctx.fillText(ch, (cx + 0.5) * g, (cy + 0.5) * g);
-    }
-    // faint scanlines
-    ctx.fillStyle = 'rgba(0,0,0,0.10)';
-    for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
-  }
-
-  // ---------- mode 2: dot matrix lava ----------
-  const LV = 7;
-  function drawDots(T, dt) {
-    updateBlobs(T);
-    const half = rows / 2, n = cols * rows;
-    const rise = Math.min(1, dt * 10), fall = Math.min(1, dt * 3);
-    for (let j = 0; j < rows; j++) {
-      const y = -(j + 0.5 - half) / half;
-      for (let i = 0; i < cols; i++) {
-        const x = (i + 0.5 - cols / 2) / half;
-        const tg = lavaBrightness(lava(x, y));
-        const k = j * cols + i, p = disp[k];
-        disp[k] = p + (tg - p) * (tg > p ? rise : fall);
-      }
-    }
-    const paths = [], glow = [];
-    for (let q = 0; q <= LV; q++) { paths.push(new Path2D()); glow.push(new Path2D()); }
-    for (let j = 0; j < rows; j++) {
-      const cy = oy + (j + 0.5) * cell;
-      for (let i = 0; i < cols; i++) {
-        const q = Math.round(clamp(disp[j * cols + i]) * LV);
-        const cx = ox + (i + 0.5) * cell;
-        const r = cell * (0.1 + 0.36 * (q / LV));
-        paths[q].moveTo(cx + r, cy); paths[q].arc(cx, cy, r, 0, TAU);
-        if (q >= 5) { const gr = r * 2.3; glow[q].moveTo(cx + gr, cy); glow[q].arc(cx, cy, gr, 0, TAU); }
-      }
-    }
-    for (let q = 5; q <= LV; q++) { ctx.fillStyle = 'rgba(254,170,0,' + (0.05 + 0.04 * (q - 5)) + ')'; ctx.fill(glow[q]); }
-    for (let q = 0; q <= LV; q++) {
-      ctx.fillStyle = 'rgba(254,207,0,' + (q === 0 ? 0.08 : 0.14 + 0.86 * (q / LV)) + ')';
-      ctx.fill(paths[q]);
-    }
-  }
-
-  // ---------- mode 3: circuit glow (with the ADC chip) ----------
-  const ADC = ['ADC'.split('').map(c => ({
-    A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
-    D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
-    C: ['01110', '10001', '10000', '10000', '10000', '10001', '01110'],
-  }[c]))][0];
-  let chipFlash = 0;
-  function buildCircuit() {
-    const g = Math.max(14, Math.round(Math.min(W, H) / 38));
-    const gx = Math.floor(W / g), gy = Math.floor(H / g);
-    const offx = (W - gx * g) / 2, offy = (H - gy * g) / 2;
-    const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
-    // chip geometry
-    const p = g * 0.72, cw = 25 * p, chh = 15 * p;
-    const ccx = [W * 0.5, W * 0.27, W * 0.73][S.chip] || W * 0.5, ccy = H * 0.5;
-    const chip = { x0: ccx - cw / 2, y0: ccy - chh / 2, x1: ccx + cw / 2, y1: ccy + chh / 2, p, cw, ch: chh };
-    const inChip = (x, y, pad) => x > chip.x0 - pad && x < chip.x1 + pad && y > chip.y0 - pad && y < chip.y1 + pad;
-    const crossesChip = pts => {
-      for (let i = 1; i < pts.length; i++) {
-        const a = pts[i - 1], b = pts[i], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6);
-        for (let k = 0; k <= n; k++) if (inChip(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, g * 1.2)) return true;
-      }
-      return false;
-    };
-    const mk = (px, chipTrace) => {
-      const cum = [0];
-      for (let i = 1; i < px.length; i++) cum.push(cum[i - 1] + Math.hypot(px[i][0] - px[i - 1][0], px[i][1] - px[i - 1][1]));
-      return { pts: px, cum, total: cum[cum.length - 1], chip: chipTrace, pulses: [] };
-    };
-    const traces = [];
-    for (let n = 0; n < 52; n++) {
-      let x = 1 + Math.floor(hash(n, 1) * (gx - 2)), y = 1 + Math.floor(hash(n, 2) * (gy - 2));
-      let d = Math.floor(hash(n, 3) * 8);
-      const pts = [[x, y]], steps = 6 + Math.floor(hash(n, 4) * 14);
-      for (let s2 = 0; s2 < steps; s2++) {
-        const turn = hash(n * 100 + s2, 5);
-        if (turn < 0.45) d = (d + (turn < 0.22 ? 1 : 7)) % 8;
-        const len = 2 + Math.floor(hash(n * 100 + s2, 6) * 6);
-        const nx = x + DIRS[d][0] * len, ny = y + DIRS[d][1] * len;
-        if (nx < 1 || ny < 1 || nx > gx - 1 || ny > gy - 1) { d = (d + 4) % 8; continue; }
-        x = nx; y = ny; pts.push([x, y]);
-      }
-      if (pts.length < 3) continue;
-      const px = pts.map(q => [offx + q[0] * g, offy + q[1] * g]);
-      if (crossesChip(px)) continue;
-      traces.push(mk(px, false));
-    }
-    // traces fed from the chip pins
-    const pinPitch = p * 1.6, pins = [];
-    for (let x = chip.x0 + p * 1.4; x < chip.x1 - p; x += pinPitch) { pins.push({ x, y: chip.y0, d: 6, ex: 0, ey: -1 }); pins.push({ x, y: chip.y1, d: 2, ex: 0, ey: 1 }); }
-    for (let y = chip.y0 + p * 1.8; y < chip.y1 - p; y += pinPitch) { pins.push({ x: chip.x0, y, d: 4, ex: -1, ey: 0 }); pins.push({ x: chip.x1, y, d: 0, ex: 1, ey: 0 }); }
-    pins.forEach((pin, n) => {
-      const tipx = pin.x + pin.ex * p * 0.8, tipy = pin.y + pin.ey * p * 0.8;
-      pin.tip = [tipx, tipy];
-      if (n % 2) return;
-      let x = tipx, y = tipy, d = pin.d;
-      const pts = [[x, y]], steps = 4 + Math.floor(hash(n, 71) * 8);
-      for (let s2 = 0; s2 < steps; s2++) {
-        const turn = hash(n * 50 + s2, 72);
-        if (s2 > 0 && turn < 0.5) d = (d + (turn < 0.25 ? 1 : 7)) % 8;
-        const len = (2 + Math.floor(hash(n * 50 + s2, 73) * 5)) * g;
-        const nx = x + DIRS[d][0] * len, ny = y + DIRS[d][1] * len;
-        if (nx < g || ny < g || nx > W - g || ny > H - g || inChip(nx, ny, g * 0.6)) continue;
-        x = nx; y = ny; pts.push([x, y]);
-      }
-      if (pts.length < 3) return;
-      pts.reverse();                       // far end first, so pulses run in to the chip
-      traces.push(mk(pts, true));
+// Groups near-duplicate stories. Returns [{lead, others:[...]}] in the order of each lead's first appearance.
+function groupStories(items){
+  const STOP = new Set(("the a an and or of to in on for with from by at as is are was were be been it its this that these those after over into about out up down off new says say said could would should will may might can has have had not but than then their there they them his her your you our we us what when who why how more most also just now one two three first second under between amid against across during before while via per vs " +
+    "zero day days hits fixes fix fixed critical flaw flaws vulnerability vulnerabilities security cyber cybersecurity attack attacks attacker attackers hackers hacker hacked hack patch patches patched update updates warns warning urges urged finds found users user hit lets let allow allows allowed bug bugs data breach exploit exploited exploitation exploits report reports reported leak leaked ransomware malware campaign threat threats released release releases supply chain global network networks detection business company companies tech confirm confirms confirmed cyberattack cyberattacks cyber-attack breached breaches reportedly suspected alleged allegedly discloses disclosed disclose reveals revealed announces announced investigating investigation impacts impacted exposed exposes targets targeted targeting hacked stolen").split(" "));
+  const clean = t => t.replace(/&#?\w+;/g," ").replace(/’|‘|'/g,"");
+  const toks = t => {
+    const out = [];
+    clean(t).replace(/(\d),(\d)/g,"$1$2").split(/[^A-Za-z0-9]+/).forEach(w => {
+      if (!w) return;
+      const low = w.toLowerCase();
+      if (STOP.has(low)) return;
+      const hasDigit = /\d/.test(w);
+      if (!hasDigit && low.length < 3) return;
+      let k = low; if (!hasDigit && k.length > 4 && k.endsWith("s") && !k.endsWith("ss")) k = k.slice(0,-1);
+      const camel = /[a-z][A-Z]/.test(w) || (/[A-Za-z]/.test(w) && hasDigit && w.length >= 5);
+      const numKey = !/[A-Za-z]/.test(w) && w.length >= 4 && !/^20[2-3]\d$/.test(w);   // years are not a story key
+      out.push({ k, key: camel || numKey });
     });
-    traces.forEach((t, n) => {
-      const np = 1 + Math.floor(hash(n, 9) * 2);
-      for (let q = 0; q < np; q++) t.pulses.push({ s: hash(n, 10 + q) * t.total, sp: 70 + hash(n, 20 + q) * 150 });
-    });
-
-    // static layer
-    circStatic = document.createElement('canvas');
-    circStatic.width = Math.round(W * DPR); circStatic.height = Math.round(H * DPR);
-    const c = circStatic.getContext('2d'); c.scale(DPR, DPR);
-    c.lineJoin = 'round'; c.lineCap = 'round';
-    traces.forEach(t => {
-      c.beginPath(); t.pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]));
-      c.strokeStyle = 'rgba(254,170,0,0.05)'; c.lineWidth = 7; c.stroke();
-      c.strokeStyle = t.chip ? 'rgba(254,207,0,0.30)' : 'rgba(254,207,0,0.20)'; c.lineWidth = t.chip ? 2.4 : 2; c.stroke();
-      t.pts.forEach((q, i) => { if (i && i < t.pts.length - 1) { c.fillStyle = 'rgba(254,207,0,0.25)'; c.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3); } });
-      const ends = t.chip ? [t.pts[0]] : [t.pts[0], t.pts[t.pts.length - 1]];
-      ends.forEach(q => {
-        c.beginPath(); c.arc(q[0], q[1], 5, 0, TAU); c.fillStyle = '#000'; c.fill();
-        c.strokeStyle = 'rgba(254,207,0,0.45)'; c.lineWidth = 1.5; c.stroke();
-      });
-    });
-    for (let k = 0; k < 7; k++) {
-      const w = g * (4 + Math.floor(hash(k, 40) * 3)), h = g * (3 + Math.floor(hash(k, 41) * 2));
-      const x = offx + Math.floor(hash(k, 42) * (gx - 8)) * g + g, y = offy + Math.floor(hash(k, 43) * (gy - 6)) * g + g;
-      if (x < chip.x1 + g * 2 && x + w > chip.x0 - g * 2 && y < chip.y1 + g * 2 && y + h > chip.y0 - g * 2) continue;
-      c.fillStyle = 'rgba(0,0,0,0.85)'; c.fillRect(x, y, w, h);
-      c.strokeStyle = 'rgba(254,207,0,0.30)'; c.lineWidth = 1.5; c.strokeRect(x, y, w, h);
-      c.fillStyle = 'rgba(254,207,0,0.30)';
-      for (let q = g * 0.6; q < w - 4; q += g * 0.6) { c.fillRect(x + q, y - 5, 2, 5); c.fillRect(x + q, y + h, 2, 5); }
-      for (let q = g * 0.6; q < h - 4; q += g * 0.6) { c.fillRect(x - 5, y + q, 5, 2); c.fillRect(x + w, y + q, 5, 2); }
-    }
-    // the ADC chip
-    const rr = Math.max(6, p * 0.5);
-    c.beginPath(); c.roundRect(chip.x0, chip.y0, cw, chh, rr);
-    c.fillStyle = '#060500'; c.fill();
-    c.strokeStyle = 'rgba(254,207,0,0.55)'; c.lineWidth = 2.5; c.stroke();
-    c.beginPath(); c.roundRect(chip.x0 + p * 0.7, chip.y0 + p * 0.7, cw - p * 1.4, chh - p * 1.4, rr * 0.6);
-    c.strokeStyle = 'rgba(254,207,0,0.14)'; c.lineWidth = 1.5; c.stroke();
-    c.fillStyle = 'rgba(254,207,0,0.45)';
-    pins.forEach(pin => {
-      const horiz = pin.ex !== 0, wd = horiz ? p * 0.8 : p * 0.5, ht = horiz ? p * 0.5 : p * 0.8;
-      c.fillRect(pin.x + (pin.ex > 0 ? 0 : pin.ex < 0 ? -wd : -wd / 2), pin.y + (pin.ey > 0 ? 0 : pin.ey < 0 ? -ht : -ht / 2), wd, ht);
-    });
-    c.beginPath(); c.arc(chip.x0 + p * 1.5, chip.y0 + p * 1.5, p * 0.28, 0, TAU); c.fillStyle = 'rgba(254,207,0,0.4)'; c.fill();
-    c.font = Math.round(p * 0.95) + 'px "Courier New", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillStyle = 'rgba(254,207,0,0.5)';
-    const label = 'ANT DAVIS CYBER', adv = p * 0.9, lx = ccx - adv * (label.length - 1) / 2;
-    for (let i = 0; i < label.length; i++) c.fillText(label[i], lx + i * adv, chip.y1 - p * 2.6);
-
-    circ = {
-      traces, chip,
-      glowNodes: Array.from({ length: 5 }, (_, k) => ({ x: hash(k, 60) * W, y: hash(k, 61) * H, r: 220 + hash(k, 62) * 200, ph: hash(k, 63) * TAU })),
-    };
-  }
-  function pt(t, s) {
-    let i = 1; while (i < t.cum.length - 1 && t.cum[i] < s) i++;
-    const a = t.pts[i - 1], b = t.pts[i], seg = t.cum[i] - t.cum[i - 1] || 1, u = clamp((s - t.cum[i - 1]) / seg);
-    return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
-  }
-  function strokeRange(t, a, b) {
-    a = Math.max(a, 0); b = Math.min(b, t.total); if (b <= a) return;
-    ctx.beginPath(); const p0 = pt(t, a); ctx.moveTo(p0[0], p0[1]);
-    for (let i = 1; i < t.pts.length; i++) if (t.cum[i] > a && t.cum[i] < b) ctx.lineTo(t.pts[i][0], t.pts[i][1]);
-    const p1 = pt(t, b); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
-  }
-  function drawCircuit(T, dt) {
-    ctx.drawImage(circStatic, 0, 0, W, H);
-    ctx.globalCompositeOperation = 'lighter';
-    circ.glowNodes.forEach(n => {
-      const a = (0.05 + 0.035 * Math.sin(T * 0.25 + n.ph)) * (1 + S.lvl);
-      const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
-      g.addColorStop(0, 'rgba(254,170,0,' + a + ')'); g.addColorStop(1, 'rgba(254,170,0,0)');
-      ctx.fillStyle = g; ctx.fillRect(n.x - n.r, n.y - n.r, n.r * 2, n.r * 2);
-    });
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const L = 170, spd = 1 + S.lvl * 2.2;
-    chipFlash = Math.max(0, chipFlash - dt * 1.1);
-    circ.traces.forEach(t => t.pulses.forEach(p => {
-      const prev = p.s;
-      p.s += p.sp * dt * spd;
-      if (t.chip && prev < t.total && p.s >= t.total) chipFlash = Math.min(1, chipFlash + 0.28);
-      if (p.s > t.total + L) p.s = -Math.random() * 200;
-      for (let k = 0; k < 4; k++) {
-        const a1 = p.s - k * L / 4, a0 = a1 - L / 4, al = (1 - k / 4);
-        ctx.strokeStyle = 'rgba(254,170,0,' + (0.10 * al) + ')'; ctx.lineWidth = 9; strokeRange(t, a0, a1);
-        ctx.strokeStyle = 'rgba(254,207,0,' + (0.85 * al * al) + ')'; ctx.lineWidth = 2.4; strokeRange(t, a0, a1);
-      }
-      if (p.s > 0 && p.s < t.total) {
-        const h = pt(t, p.s);
-        ctx.fillStyle = 'rgba(255,240,150,0.95)'; ctx.beginPath(); ctx.arc(h[0], h[1], 3, 0, TAU); ctx.fill();
-        ctx.fillStyle = 'rgba(254,190,0,0.18)'; ctx.beginPath(); ctx.arc(h[0], h[1], 12, 0, TAU); ctx.fill();
-      }
-    }));
-    // ADC lettering, lit in dots, flares when a pulse lands on the chip
-    const ch = circ.chip, p = ch.p, flash = chipFlash;
-    const bg = ctx.createRadialGradient((ch.x0 + ch.x1) / 2, (ch.y0 + ch.y1) / 2, 0, (ch.x0 + ch.x1) / 2, (ch.y0 + ch.y1) / 2, ch.cw * 0.75);
-    bg.addColorStop(0, 'rgba(254,170,0,' + (0.07 + 0.10 * flash) + ')'); bg.addColorStop(1, 'rgba(254,170,0,0)');
-    ctx.fillStyle = bg; ctx.fillRect(ch.x0 - ch.cw * 0.5, ch.y0 - ch.cw * 0.5, ch.cw * 2, ch.ch + ch.cw);
-    if (flash > 0.02) {
-      ctx.strokeStyle = 'rgba(254,207,0,' + (0.35 * flash) + ')'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.roundRect(ch.x0, ch.y0, ch.cw, ch.ch, Math.max(6, p * 0.5)); ctx.stroke();
-    }
-    const lx = ch.x0 + (ch.cw - 17 * p) / 2, ly = ch.y0 + 2.6 * p;
-    ADC.forEach((glyph, gi) => {
-      for (let r = 0; r < 7; r++) for (let q = 0; q < 5; q++) {
-        if (glyph[r][q] !== '1') continue;
-        const x = lx + (gi * 6 + q) * p + p / 2, y = ly + r * p + p / 2;
-        const a = clamp(0.78 + 0.18 * Math.sin(T * 1.1 + q * 0.5 + r * 0.3 + gi) + 0.25 * flash);
-        ctx.fillStyle = 'rgba(254,170,0,' + (0.10 + 0.12 * flash) + ')'; ctx.beginPath(); ctx.arc(x, y, p * 0.95, 0, TAU); ctx.fill();
-        ctx.fillStyle = 'rgba(254,207,0,' + a + ')'; ctx.beginPath(); ctx.arc(x, y, p * 0.36, 0, TAU); ctx.fill();
-      }
-    });
-    ctx.globalCompositeOperation = 'source-over';
-  }
-
-  // ---------- mode 4: data thermals ----------
-  const LUT = (() => {
-    const stops = [[0, 0, 0, 0], [0.12, 38, 14, 0], [0.35, 120, 55, 0], [0.6, 210, 130, 0], [0.8, 254, 207, 0], [1, 255, 242, 160]];
-    const out = new Uint8ClampedArray(256 * 3);
-    for (let i = 0; i < 256; i++) {
-      const v = i / 255; let k = 1; while (k < stops.length - 1 && stops[k][0] < v) k++;
-      const a = stops[k - 1], b = stops[k], u = clamp((v - a[0]) / (b[0] - a[0]));
-      for (let c = 0; c < 3; c++) out[i * 3 + c] = a[c + 1] + (b[c + 1] - a[c + 1]) * u;
-    }
     return out;
-  })();
-  const NS = 6;
-  let peak = { x: 0, y: 0, v: 0 };
-  function drawThermal(T) {
-    const sx = [], sy = [], ss = [], sa = [];
-    for (let k = 0; k < NS; k++) {
-      sx.push(Math.sin(T * (0.05 + 0.05 * hash(k, 1)) + hash(k, 2) * TAU) * asp * 0.75);
-      sy.push(Math.sin(T * (0.04 + 0.05 * hash(k, 3)) + hash(k, 4) * TAU) * 0.75);
-      ss.push((0.2 + 0.16 * hash(k, 5)) * (1 + S.lvl * 0.3));
-      sa.push(0.55 + 0.5 * hash(k, 6) + S.lvl * 0.25);
+  };
+  const docs = items.map(i => {
+    const title = i.title.replace(/\s+-\s+[^-]{2,60}$/, "");
+    const map = new Map(); toks(title).forEach(t => { if (!map.has(t.k)) map.set(t.k, t.key); });
+    return map;
+  });
+  const df = new Map(); docs.forEach(m => m.forEach((_, k) => df.set(k, (df.get(k) || 0) + 1)));
+  const N = items.length, idf = k => Math.log(N / df.get(k));
+  const groups = [];
+  const near = (a, b) => {
+    let w = 0, n = 0, key = false, rare = 0;
+    a.forEach((isKey, k) => { if (b.has(k)) { w += idf(k); n++; if (idf(k) >= 3.3) rare++; if (isKey && df.get(k) >= 2 && df.get(k) <= 30) key = true; } });
+    return key || (n >= 3 && w >= 8 && rare >= 2) || (n >= 2 && rare >= 2 && w >= 7.5);
+  };
+  items.forEach((it, i) => {
+    const t = new Date(it.published_at).getTime();
+    for (const g of groups){
+      if (Math.abs(t - g.t) > 72 * 3600 * 1000) continue;
+      if (near(docs[g.seed], docs[i])){ g.others.push(it); g.idx.push(i); return; }
     }
-    const d = lowImg.data; let best = -1, bpx = 0, bpy = 0;
-    for (let py = 0; py < lh; py++) {
-      const y = 1 - (py + 0.5) / lh * 2;
-      for (let px = 0; px < lw; px++) {
-        const x = ((px + 0.5) / lw * 2 - 1) * asp;
-        let f = 0;
-        for (let k = 0; k < NS; k++) { const dx = x - sx[k], dy = y - sy[k]; f += sa[k] * Math.exp(-(dx * dx + dy * dy) / (2 * ss[k] * ss[k])); }
-        if (f > best) { best = f; bpx = px; bpy = py; }
-        let v = f * 0.8;
-        const lv = f * 9, fr = lv - Math.floor(lv);
-        if (f > 0.12 && fr < 0.07) v += 0.12;
-        const idx = Math.round(clamp(v) * 255) * 3, o = (py * lw + px) * 4;
-        d[o] = LUT[idx]; d[o + 1] = LUT[idx + 1]; d[o + 2] = LUT[idx + 2]; d[o + 3] = 255;
+    groups.push({ lead: it, others: [], seed: i, t, idx: [i] });
+  });
+  // Second pass. A big story makes its own words common, which lowers their rarity (and the page only ever sees the newest
+  // 150 items), so copies stop matching. Words that recur often but are not everywhere mark a running story: fold groups that share three of them.
+  const burst = k => df.get(k) >= 6 && df.get(k) <= N * 0.6;
+  groups.forEach(g => { g.tok = new Set(); docs[g.seed].forEach((_, k) => g.tok.add(k)); g.lead0 = docs[g.seed].size; });
+  const alive = new Set(groups), WIN = 72 * 3600 * 1000;
+  for (let pass = 0; pass < 2; pass++) groups.forEach(S => {
+    if (!alive.has(S)) return;
+    for (const B of groups){
+      if (B === S || !alive.has(B) || Math.abs(S.t - B.t) > WIN) continue;
+      let sh = 0, sb = 0; S.tok.forEach(k => { if (burst(k)){ sb++; if (B.tok.has(k)) sh++; } });
+      if (sh >= 3 || (sh >= 2 && S.lead0 <= 3 && sh === sb)){
+        B.others.push(S.lead, ...S.others); S.tok.forEach(k => B.tok.add(k)); alive.delete(S); return;
       }
     }
-    lowCtx.putImageData(lowImg, 0, 0);
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(low, 0, 0, W, H);
-    // faint grid
-    ctx.fillStyle = 'rgba(254,207,0,0.05)';
-    const gs = W / 16;
-    for (let x = 0; x < W; x += gs) ctx.fillRect(Math.round(x), 0, 1, H);
-    for (let y = 0; y < H; y += gs) ctx.fillRect(0, Math.round(y), W, 1);
-    // tracking reticle on the hottest spot
-    const tx = (bpx + 0.5) / lw * W, ty = (bpy + 0.5) / lh * H;
-    peak.x += (tx - peak.x) * 0.04; peak.y += (ty - peak.y) * 0.04; peak.v += (best - peak.v) * 0.05;
-    const r = Math.max(34, H * 0.05);
-    ctx.strokeStyle = 'rgba(255,240,150,0.85)'; ctx.lineWidth = 2;
-    const c = r * 0.45;
-    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx2, sy2]) => {
-      ctx.beginPath(); ctx.moveTo(peak.x + sx2 * r, peak.y + sy2 * (r - c)); ctx.lineTo(peak.x + sx2 * r, peak.y + sy2 * r); ctx.lineTo(peak.x + sx2 * (r - c), peak.y + sy2 * r); ctx.stroke();
-    });
-    ctx.font = Math.round(r * 0.34) + 'px "Courier New", monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.fillStyle = 'rgba(255,240,150,0.9)';
-    ctx.fillText('PEAK ' + (30 + peak.v * 9).toFixed(1) + 'C', peak.x + r + 8, peak.y - r);
-  }
-
-  // ---------- microphone ----------
-  let ac = null, an = null, micBuf = null, micStream = null;
-  async function toggleMic() {
-    if (S.mic) {
-      S.mic = false; S.lvl = 0;
-      if (micStream) micStream.getTracks().forEach(t => t.stop());
-      if (ac) ac.close(); ac = an = micStream = null; return;
-    }
-    try {
-      micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
-      ac = new (window.AudioContext || window.webkitAudioContext)();
-      const src = ac.createMediaStreamSource(micStream);
-      an = ac.createAnalyser(); an.fftSize = 512; src.connect(an);
-      micBuf = new Float32Array(an.fftSize); S.mic = true; S.micErr = false;
-    } catch (e) { S.micErr = true; }
-    showHint(5);
-  }
-  function updateMic() {
-    if (!S.mic || !an) return;
-    an.getFloatTimeDomainData(micBuf);
-    let s = 0; for (let i = 0; i < micBuf.length; i++) s += micBuf[i] * micBuf[i];
-    const tg = clamp((Math.sqrt(s / micBuf.length) - 0.012) * 9);
-    S.lvl += (tg - S.lvl) * (tg > S.lvl ? 0.25 : 0.03);
-  }
-
-  // ---------- main loop ----------
-  let last = performance.now() / 1000;
-  function switchTo(m) {
-    if (S.lock) { showHint(4); return; }
-    m = ((m % MODES.length) + MODES.length) % MODES.length;
-    if (m === S.mode && fadeDir === 0) return;
-    pending = m; fadeDir = -1; modeAt = performance.now() / 1000; showHint(5);
-  }
-  function showHint(sec) { hintUntil = performance.now() / 1000 + sec; document.body.classList.remove('idle'); }
-
-  function frame() {
-    const now = performance.now() / 1000;
-    const dt = Math.min(0.1, now - last); last = now;
-    updateMic();
-    S.T += dt * (1 + S.lvl * 0.9) * 0.9;
-    if (fadeDir !== 0) {
-      fade += fadeDir * dt / 0.7;
-      if (fadeDir < 0 && fade <= 0) { fade = 0; S.mode = pending; fadeDir = 1; savePrefs(); }
-      else if (fadeDir > 0 && fade >= 1) { fade = 1; fadeDir = 0; }
-    }
-    if (S.auto && !S.lock && fadeDir === 0 && now - modeAt > 100) switchTo(S.mode + 1);
-
-    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-    if (S.mode === 0) drawLamp(S.T);
-    else if (S.mode === 1) drawDots(S.T, dt);
-    else if (S.mode === 2) drawCircuit(S.T, dt);
-    else drawThermal(S.T);
-
-    // film grain dither, keeps blacks pure but breaks up banding in video
-    const pat = ctx.createPattern(noise, 'repeat');
-    ctx.save();
-    ctx.translate(Math.floor(Math.random() * 160), Math.floor(Math.random() * 160));
-    ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.09; ctx.fillStyle = pat;
-    ctx.fillRect(-160, -160, W + 320, H + 320);
-    ctx.restore();
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-
-    // brightness and mode fades
-    ctx.fillStyle = 'rgba(0,0,0,' + clamp(1 - S.bright * fade) + ')';
-    ctx.fillRect(0, 0, W, H);
-
-    const show = now < hintUntil;
-    if (show) {
-      hintEl.textContent = String(S.mode + 1).padStart(2, '0') + '  ' + MODES[S.mode] +
-        '  ' + (S.lock ? '[LOCKED, L to unlock]' : '') +
-        '\nbrightness ' + Math.round(S.bright * 100) + '%   auto ' + (S.auto ? 'on' : 'off') +
-        '   mic ' + (S.micErr ? 'blocked' : S.mic ? 'on' : 'off') +
-        '\n1-4 mode   space next   l lock   c chip spot (' + CHIPS[S.chip] + ')   a auto   up down dim   m mic   f fullscreen';
-    }
-    hintEl.classList.toggle('show', show);
-    if (!show) document.body.classList.add('idle');
-    requestAnimationFrame(frame);
-  }
-
-  // ---------- input ----------
-  window.addEventListener('keydown', e => {
-    if (e.key >= '1' && e.key <= '4') switchTo(Number(e.key) - 1);
-    else if (e.code === 'Space' || e.key === 'ArrowRight') { switchTo(S.mode + 1); e.preventDefault(); }
-    else if (e.key === 'ArrowLeft') switchTo(S.mode - 1);
-    else if (e.key === 'ArrowUp' || e.key === '+' || e.key === '=') { S.bright = clamp(S.bright + 0.1, 0.1, 1); savePrefs(); showHint(3); e.preventDefault(); }
-    else if (e.key === 'ArrowDown' || e.key === '-') { S.bright = clamp(S.bright - 0.1, 0.1, 1); savePrefs(); showHint(3); e.preventDefault(); }
-    else if (e.key === 'l' || e.key === 'L') { S.lock = !S.lock; if (S.lock) S.auto = false; savePrefs(); showHint(4); }
-    else if (e.key === 'c' || e.key === 'C') { S.chip = (S.chip + 1) % 3; buildCircuit(); savePrefs(); showHint(4); }
-    else if (e.key === 'a' || e.key === 'A') { if (S.lock) { showHint(4); return; } S.auto = !S.auto; modeAt = performance.now() / 1000; showHint(4); }
-    else if (e.key === 'm' || e.key === 'M') toggleMic();
-    else if (e.key === 'f' || e.key === 'F') toggleFS();
-    else showHint(4);
   });
-  window.addEventListener('mousemove', () => showHint(3));
-  window.addEventListener('dblclick', toggleFS);
-  function toggleFS() {
-    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-    else document.exitFullscreen?.();
-  }
-  async function keepAwake() { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {} }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
-  window.addEventListener('click', keepAwake);
-  keepAwake();
+  return groups.filter(g => alive.has(g)).map(g => ({ lead: g.lead, others: g.others }));
+}
 
-  makeNoise();
-  resize();
-  showHint(7);
-  requestAnimationFrame(frame);
-})();
+// Invite and password-reset emails land on the home page, so hand them to the sign-in app with their token.
+if (/access_token|type=(invite|recovery|magiclink)|error_code/.test(location.hash)) location.replace("desk.html" + location.hash);
+
+const SUPABASE_URL = "https://xvymazorpsuyylbliihw.supabase.co";
+const ANON = "sb_publishable_nllLKPRo7Tr6XYkA1wzIsw_X01mXhU0";
+const $ = s => document.querySelector(s);
+let items = [], loaded = false, region = "all";
+
+// Options in the address bar, mainly for embedding (see embed.html):
+//   embed=1  region=all|uk|us  limit=8  hours=48  min=3  theme=light|dark|auto  controls=0  head=0  credit=0  bg=transparent|ffffff  accent=ffd100
+const Q = new URLSearchParams(location.search);
+const EMBED = Q.get("embed") === "1";
+const qnum = (k, d, lo, hi) => { const v = parseInt(Q.get(k), 10); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+const LIMIT = qnum("limit", 0, 0, 150), HOURS = qnum("hours", 168, 1, 168), MINSCORE = qnum("min", 0, 0, 5);
+const root = document.documentElement;
+if (EMBED){
+  root.classList.add("embed");
+  if (Q.get("head") === "0") root.classList.add("nohead");
+  if (Q.get("controls") === "0") root.classList.add("nocontrols");
+  if (Q.get("credit") === "0") root.classList.add("nocredit");
+  const foot = document.getElementById("foot"), home = new URL("./", location.href).href;
+  foot.replaceChildren(document.createTextNode("Powered by "), Object.assign(document.createElement("a"), { href: home, target: "_blank", rel: "noopener", textContent: "ISAW News" }));
+  document.getElementById("fullwire").href = home;
+}
+{
+  let th = (Q.get("theme") || "").toLowerCase();
+  if (th === "auto") th = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  if (th === "dark" || th === "light") root.dataset.theme = th;
+  const hex = v => /^[0-9a-f]{3}$|^[0-9a-f]{6}$/i.test(v || "") ? "#" + v : null;
+  const acc = hex(Q.get("accent")); if (acc) root.style.setProperty("--gold", acc);
+  const bg = Q.get("bg");
+  if (bg === "transparent") root.style.setProperty("--paper", "transparent");
+  else if (hex(bg)) root.style.setProperty("--paper", hex(bg));
+}
+const qRegion = (Q.get("region") || "").toLowerCase();
+if (["all","uk","us"].includes(qRegion)) region = qRegion;
+else if (!EMBED) { try { const r = localStorage.getItem("isaw-region"); if (["all","uk","us"].includes(r)) region = r; } catch {} }
+
+// Tell the page that embeds us how tall we are, so it can size the frame (embed.js listens for this).
+function postHeight(){ if (!EMBED || parent === window) return; parent.postMessage({ isaw:"embed-height", id:Q.get("id") || "", height:Math.ceil(document.body.getBoundingClientRect().height) }, "*"); }
+if (EMBED && window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
+function syncRegion(){ document.querySelectorAll("#region button").forEach(b => b.setAttribute("aria-pressed", b.dataset.r === region)); }
+
+// Type (all | breaches | news) and minimum stars. Both are applied by the database, so a 5-star view
+// shows every 5-star story in the window, not just those among the newest 150. Address bar: kind=breaches|news  min=3|4|5
+let kind = "all", minStars = MINSCORE, seq = 0;
+{
+  const k = (Q.get("kind") || "").toLowerCase();
+  if (["all","breaches","news"].includes(k)) kind = k;
+  else if (!EMBED) { try { const v = localStorage.getItem("isaw-kind"); if (["all","breaches","news"].includes(v)) kind = v; } catch {} }
+  if (Q.get("min") == null && !EMBED) { try { const n = parseInt(localStorage.getItem("isaw-stars"), 10); if ([0,3,4,5].includes(n)) minStars = n; } catch {} }
+}
+function syncFilters(){
+  document.querySelectorAll("#kind button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === kind));
+  document.querySelectorAll("#stars button").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.s) === minStars));
+}
+
+$("#dateline").textContent = new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+
+function tidy(r){
+  if (/^GN:/.test(r.source_name || "")){
+    const m = r.title.match(/^(.*\S)\s+-\s+([^-]{2,40})$/);
+    if (m){ r.title = m[1]; r.source_name = m[2]; } else r.source_name = "Google News";
+  }
+  r.summary = (r.summary || "").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
+  if (r.summary.toLowerCase().startsWith(r.title.toLowerCase().slice(0,40))) r.summary = "";   // Google News repeats the headline as the summary
+  return r;
+}
+function clock(d){
+  const t = new Date(d); if (!d || isNaN(t)) return { hm:"--:--", day:"", full:"" };
+  const hm = t.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit", hour12:false });
+  const sod = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((sod(new Date()) - sod(t)) / 864e5);
+  const day = diff <= 0 ? "Today" : diff === 1 ? "Yesterday" : t.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short" });
+  return { hm, day, full: t.toLocaleString("en-GB", { weekday:"long", day:"numeric", month:"long", hour:"2-digit", minute:"2-digit" }) };
+}
+function ago(d){
+  const m = Math.round((Date.now() - new Date(d)) / 60000);
+  if (m < 2) return "now"; if (m < 60) return m + "m";
+  const h = Math.round(m / 60); if (h < 24) return h + "h";
+  return Math.round(h / 24) + "d";
+}
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function safeUrl(u){ try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : "#"; } catch { return "#"; } }
+
+async function load(){
+  const mine = ++seq;
+  try {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/public_wire_v3", {
+      method:"POST",
+      headers:{ apikey:ANON, Authorization:"Bearer " + ANON, "Content-Type":"application/json" },
+      body: JSON.stringify({ max_age_hours:HOURS, max_items:(kind !== "all" || minStars) ? 200 : 150, min_stars:minStars, kind })
+    });
+    if (!r.ok) throw new Error(r.status);
+    const rows = (await r.json()).map(tidy);
+    if (mine !== seq) return;   // a newer request has been made since this one
+    items = rows; loaded = true;
+    render();
+  } catch {
+    if (mine !== seq) return;
+    if (!loaded) $("#list").replaceChildren(Object.assign(el("div","empty"),{innerHTML:"<b>The wire didn't load</b>Check your connection and refresh the page."}));
+  }
+}
+
+function render(){
+  const term = $("#q").value.trim().toLowerCase();
+  let list = region === "all" ? items : items.filter(i => i.region === region);
+  if (term) list = list.filter(i => `${i.title} ${i.summary} ${i.source_name}`.toLowerCase().includes(term));
+  const groups = groupStories(list).slice(0, LIMIT || undefined);
+  $("#count").textContent = groups.length + (groups.length === 1 ? " story" : " stories");
+  const box = $("#list"); box.replaceChildren();
+  if (!list.length){
+    const e = el("div","empty"); e.append(el("b","", term ? "No matches" : "The wire is clear"), document.createTextNode(term ? `Nothing matches "${term}".` : (kind !== "all" || minStars) ? "Nothing matches these filters right now. Try All, or a lower star rating." : region !== "all" ? `No ${region.toUpperCase()} stories right now. Try All.` : "New stories arrive every few minutes."));
+    box.appendChild(e); return;
+  }
+  const open = new Set([...document.querySelectorAll(".story.open")].map(x => x.dataset.id));
+  groups.forEach(({ lead:i, others }) => {
+    const a = el("article","story" + (others.length && open.has(i.id) ? " open" : "")); a.dataset.id = i.id;
+    const row = el("div","row"), body = el("div","body"), side = el("div","side");
+    const c = clock(i.published_at), tm = el("div","time"); tm.title = c.full; tm.append(el("b","",c.hm), el("span","",c.day));
+    const top = el("div","top");
+    const h = i.human_angle;
+    if (h){ const ha = el("span","ha h" + h); ha.append(el("span","dot"), document.createTextNode(h + "/5")); top.appendChild(ha); }
+    if (i.story_type) top.appendChild(el("span","type-tag",i.story_type.replace(/_/g," ")));
+    top.append(el("span","src",i.source_name || ""));
+    if (others.length){
+      const m = el("button","more","+" + others.length + (others.length === 1 ? " more source" : " more sources"));
+      m.setAttribute("aria-expanded", a.classList.contains("open")); m.dataset.toggle = "1"; top.appendChild(m);
+    }
+    body.append(top, el("h3","",i.title));
+    const note = i.angle_note || (i.summary ? i.summary.slice(0,220) + (i.summary.length > 220 ? "…" : "") : "");
+    if (note) body.appendChild(el("div","note",note));
+    const link = el("a","btn","Open ↗"); link.href = safeUrl(i.url); link.target = "_blank"; link.rel = "noopener noreferrer";
+    side.appendChild(link); row.append(tm, body, side); a.appendChild(row);
+    if (others.length){
+      const d = el("div","drawer"), inn = el("div","inner"), box2 = el("div","also");
+      box2.appendChild(el("div","alsoh","Also reported by"));
+      others.forEach(o => { const l = el("a","", (o.source_name || "Source") + ": " + o.title); l.href = safeUrl(o.url); l.target = "_blank"; l.rel = "noopener noreferrer"; box2.appendChild(l); });
+      inn.appendChild(box2); d.appendChild(inn); a.appendChild(d);
+    }
+    box.appendChild(a);
+  });
+}
+$("#list").addEventListener("click", e => {
+  const m = e.target.closest("[data-toggle]"); if (!m) return;
+  const art = m.closest(".story"); m.setAttribute("aria-expanded", art.classList.toggle("open"));
+});
+$("#q").addEventListener("input", render);
+$("#region").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; region = b.dataset.r; if (!EMBED) try { localStorage.setItem("isaw-region", region); } catch {} syncRegion(); render(); });
+syncRegion();
+function refilter(){ syncFilters(); loaded = false; $("#list").replaceChildren(el("div","load","Loading…")); load(); }
+$("#kind").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.dataset.k === kind) return; kind = b.dataset.k; if (!EMBED) try { localStorage.setItem("isaw-kind", kind); } catch {} refilter(); });
+$("#stars").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const n = Number(b.dataset.s); if (n === minStars) return; minStars = n; if (!EMBED) try { localStorage.setItem("isaw-stars", String(n)); } catch {} refilter(); });
+syncFilters();
+// Wide view: more of the screen, remembered on this device (not used when embedded)
+function setWide(on){ root.classList.toggle("wide", on && !EMBED); $("#wideBtn").setAttribute("aria-pressed", on); try { localStorage.setItem("isaw-wide", on ? "1" : "0"); } catch {} }
+{ let w = false; try { w = localStorage.getItem("isaw-wide") === "1"; } catch {} root.classList.toggle("wide", w && !EMBED); $("#wideBtn").setAttribute("aria-pressed", w); }
+$("#wideBtn").addEventListener("click", () => setWide(!root.classList.contains("wide")));
+load(); setInterval(load, 5 * 60 * 1000);
 </script>
 </body>
 </html>
